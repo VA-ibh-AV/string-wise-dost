@@ -132,6 +132,16 @@ func caption(kind string, vars map[string]any, viewer int64) string {
 	case content.KindDareRequest:
 		dare, _ := vars["dare"].(string)
 		return fmt.Sprintf("%s dared %s: %s", who(vars, "owed_to", viewer), lower(who(vars, "debtor", viewer)), dare)
+	case content.KindRightAnswer:
+		return fmt.Sprintf("%s knew %s answer in %s", who(vars, "responder", viewer), whose(vars, "sender", viewer), gameName)
+	case content.KindWrongAnswer:
+		return fmt.Sprintf("%s missed %s answer in %s", who(vars, "responder", viewer), whose(vars, "sender", viewer), gameName)
+	case content.KindH2HLoss:
+		return fmt.Sprintf("%s lost %s", who(vars, "loser", viewer), gameName)
+	case content.KindTie:
+		return fmt.Sprintf("%s and %s tied in %s", who(vars, "sender", viewer), lower(who(vars, "responder", viewer)), gameName)
+	case content.KindRejected:
+		return fmt.Sprintf("%s turned down %s reward: %s", who(vars, "rejecter", viewer), whose(vars, "asker", viewer), reward)
 	case content.KindDareSkipped:
 		return fmt.Sprintf("%s skipped a dare", who(vars, "debtor", viewer))
 	}

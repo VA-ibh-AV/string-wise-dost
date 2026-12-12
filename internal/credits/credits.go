@@ -16,6 +16,8 @@ const (
 	Answer     = 2
 	GuessRight = 10
 	FooledYou  = 10
+	WinH2H     = 10 // win Rock Paper Scissors or Tic-tac-toe
+	TieH2H     = 3  // tie or draw, each
 	FirstGame  = 5
 )
 
@@ -25,6 +27,8 @@ const (
 	ReasonAnswer     = "answer"
 	ReasonGuessRight = "guess_right"
 	ReasonFooled     = "fooled_friend"
+	ReasonWin        = "win"
+	ReasonTie        = "tie"
 	ReasonFirstGame  = "first_game"
 	ReasonRedeem     = "redeem"
 	ReasonSkipDare   = "skip_dare"

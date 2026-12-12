@@ -14,6 +14,8 @@ export default function Home() {
   const navigate = useNavigate()
   const yourTurn = inbox?.your_turn || []
   const owe = coupons?.i_owe || []
+  const asks = (inbox?.reward_requests || []).filter((q) => !q.mine)
+  const waitingCount = owe.length + asks.length
   const pickGame = (g) => navigate(`/play?game=${g.slug}`)
 
   return (
@@ -104,6 +106,13 @@ export default function Home() {
             </div>
           </section>
 
+          {/* Mobile: what you owe or need to approve, only when there is something */}
+          {waitingCount > 0 && (
+            <div className="only-mobile">
+              <WaitingCard owe={owe} asks={asks} />
+            </div>
+          )}
+
           {/* Mobile: dost feed below the games */}
           <section className="section only-mobile">
             <h2 className="h-section">Dost feed</h2>
@@ -117,27 +126,7 @@ export default function Home() {
             <h2 className="h-section">Dost feed</h2>
             <Feed feed={feed} />
           </section>
-          {owe.length > 0 && (
-            <section className="aside-card cream">
-              <h2 className="h-section">Waiting for you</h2>
-              {owe.slice(0, 3).map((c) => (
-                <p key={c.id} className="muted" style={{ color: 'var(--text)' }}>
-                  {c.kind === 'dare' ? (
-                    <>
-                      Dare from {c.friend.name}: <strong>{c.note}</strong>
-                    </>
-                  ) : (
-                    <>
-                      Udhaar baaki: <strong>{c.friend.name} ki {c.name.toLowerCase()}</strong>
-                    </>
-                  )}
-                </p>
-              ))}
-              <Link to="/rewards" className="pill-btn pill-ink" style={{ alignSelf: 'flex-start', display: 'inline-flex', alignItems: 'center' }}>
-                Review
-              </Link>
-            </section>
-          )}
+          <WaitingCard owe={owe} asks={asks} />
         </aside>
       </div>
     </main>
@@ -175,5 +164,55 @@ function Feed({ feed }) {
         <FeedItem key={m.id} moment={m} />
       ))}
     </div>
+  )
+}
+
+// WaitingCard: coupons you owe and reward requests waiting for your answer.
+function WaitingCard({ owe, asks }) {
+  if (owe.length + asks.length === 0) return null
+  const items = [
+    ...asks.map((q) => ({
+      key: `q${q.id}`,
+      text:
+        q.type === 'new' ? (
+          <>
+            {q.friend.name} wants to add <strong>{q.name} · {q.cost}</strong>
+          </>
+        ) : q.type === 'change' ? (
+          <>
+            {q.friend.name} wants <strong>{q.name}</strong> to cost {q.cost}
+          </>
+        ) : (
+          <>
+            {q.friend.name} wants to remove <strong>{q.name}</strong>
+          </>
+        ),
+    })),
+    ...owe.map((c) => ({
+      key: `c${c.id}`,
+      text:
+        c.kind === 'dare' ? (
+          <>
+            Dare from {c.friend.name}: <strong>{c.note}</strong>
+          </>
+        ) : (
+          <>
+            Udhaar baaki: <strong>{c.friend.name} ki {c.name.toLowerCase()}</strong>
+          </>
+        ),
+    })),
+  ]
+  return (
+    <section className="aside-card cream waiting-card">
+      <h2 className="h-section">Waiting for you</h2>
+      {items.slice(0, 3).map((it) => (
+        <p key={it.key} className="muted" style={{ color: 'var(--text)' }}>
+          {it.text}
+        </p>
+      ))}
+      <Link to="/rewards" className="pill-btn pill-ink" style={{ alignSelf: 'flex-start', display: 'inline-flex', alignItems: 'center' }}>
+        Review
+      </Link>
+    </section>
   )
 }

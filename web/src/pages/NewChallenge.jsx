@@ -1,21 +1,20 @@
 import { useEffect, useState } from 'react'
 import { Navigate, useNavigate, useParams, useSearchParams } from 'react-router-dom'
-import { motion } from 'motion/react'
 import { api } from '../api.js'
-import { errorLine, lines } from '../voice.js'
+import { errorLine } from '../voice.js'
+import { PLAY } from '../play/index.jsx'
 import { gameBySlug, isPlayable } from '../games.jsx'
 import { useData } from '../data.jsx'
 import { Avatar, Button, GuideSheet, Shake, feedback, flyCoins } from '../kit/index.js'
 import { FlowHeader } from '../components/Layout.jsx'
 import { ArrowIcon } from '../components/Icons.jsx'
 
-const MAX = 120
-const WARN_AT = 110
-
-// Make a challenge: Two Truths and a Lie, as in the mockup.
+// Make a challenge: the shared frame (header, "To" pill, send button,
+// invite share). The game's own form comes from play/index.jsx.
 export default function NewChallenge() {
   const { game: slug } = useParams()
   const game = gameBySlug[slug]
+  const play = PLAY[slug]
   const [params] = useSearchParams()
   const navigate = useNavigate()
   const { refresh } = useData()
@@ -23,8 +22,7 @@ export default function NewChallenge() {
   const invite = params.get('invite') === '1'
 
   const [friend, setFriend] = useState(null)
-  const [facts, setFacts] = useState(['', '', ''])
-  const [lie, setLie] = useState(null)
+  const [move, setMove] = useState({ ready: false })
   const [guide, setGuide] = useState(null)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
@@ -36,13 +34,10 @@ export default function NewChallenge() {
     api.friends().then((r) => setFriend(r.friends.find((f) => f.id === friendId) || null))
   }, [friendId])
 
-  if (!isPlayable(game) || (!friendId && !invite)) return <Navigate to="/play" replace />
-
-  const ready = facts.every((f) => f.trim()) && lie !== null
-  const setFact = (i, v) => setFacts((fs) => fs.map((f, j) => (j === i ? v.slice(0, MAX) : f)))
+  if (!isPlayable(game) || !play || (!friendId && !invite)) return <Navigate to="/play" replace />
 
   async function send(e) {
-    if (!ready) {
+    if (!move.ready) {
       setError(errorLine({ code: 'bad_move' }))
       setShake((s) => s + 1)
       feedback('error')
@@ -55,13 +50,13 @@ export default function NewChallenge() {
       const res = await api.createChallenge({
         game: game.slug,
         ...(invite ? { invite: true } : { friend_id: friendId }),
-        payload: { statements: facts.map((f) => f.trim()) },
-        answer: lie,
+        payload: move.payload,
+        answer: move.answer,
       })
       flyCoins(btn, 4)
       refresh()
       if (invite) setSent(res)
-      else navigate('/inbox?tab=waiting', { replace: true })
+      else navigate(`/c/${res.id}`, { replace: true })
     } catch (err) {
       setError(errorLine(err))
       feedback('error')
@@ -73,6 +68,7 @@ export default function NewChallenge() {
   if (sent) return <InviteShare url={sent.invite_url} game={game} />
 
   const toName = invite ? 'a new dost' : friend?.name || '…'
+  const Make = play.Make
 
   return (
     <main className="page">
@@ -94,49 +90,14 @@ export default function NewChallenge() {
       </div>
 
       <div>
-        <h1 className="h-flow">Write 3 facts about you</h1>
+        <h1 className="h-flow">{play.makeTitle}</h1>
         <p className="muted small" style={{ marginTop: 4, fontSize: 14 }}>
-          Two true, one lie. Tap the one that's the lie.
+          {play.makeSub}
         </p>
       </div>
 
       <Shake trigger={shake}>
-        <fieldset className="stack" style={{ border: 0, margin: 0, padding: 0 }}>
-          <legend className="sr-only">Your three facts</legend>
-          {facts.map((text, i) => {
-            const n = [...text].length
-            const near = n >= 100
-            const over = n >= WARN_AT
-            return (
-              <motion.div key={i} className={`fact-card${lie === i ? ' is-lie' : ''}`} layout>
-                <div className="fact-head">
-                  <label htmlFor={`fact-${i}`} className="fact-label">
-                    Fact {i + 1}
-                  </label>
-                  {near && <span className={`fact-count${over ? ' over' : ''}`}>{`${n} / ${MAX}`}</span>}
-                </div>
-                <textarea
-                  id={`fact-${i}`}
-                  className="fact-text"
-                  rows={2}
-                  maxLength={MAX}
-                  value={text}
-                  placeholder={PLACEHOLDERS[i]}
-                  aria-describedby={over ? `fact-${i}-warn` : undefined}
-                  onChange={(e) => setFact(i, e.target.value)}
-                />
-                {over && (
-                  <div id={`fact-${i}-warn`} className="fact-warn">
-                    {lines.tooLong}
-                  </div>
-                )}
-                <label className="lie-radio">
-                  <input type="radio" name="lie" checked={lie === i} onChange={() => setLie(i)} /> This one is the lie
-                </label>
-              </motion.div>
-            )
-          })}
-        </fieldset>
+        <Make game={game.slug} friendId={friendId} onChange={setMove} />
       </Shake>
 
       {error && (
@@ -146,7 +107,7 @@ export default function NewChallenge() {
       )}
 
       <div className="sticky-cta">
-        <Button block onClick={send} disabled={busy} aria-disabled={!ready}>
+        <Button block onClick={send} disabled={busy} aria-disabled={!move.ready}>
           {busy ? 'Sending…' : invite ? 'Make invite link' : `Send to ${friend?.name || 'dost'}`}
           {!busy && <ArrowIcon />}
         </Button>
@@ -156,8 +117,6 @@ export default function NewChallenge() {
     </main>
   )
 }
-
-const PLACEHOLDERS = ['I once ate 14 golgappe in one go.', 'I have met Sachin Tendulkar at an airport.', 'I can name every Mumbai local station.']
 
 // InviteShare: after an invite challenge is made, share its link.
 function InviteShare({ url, game }) {

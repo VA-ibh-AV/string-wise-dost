@@ -25,6 +25,11 @@ const (
 	KindCouponDone  = "coupon_done"
 	KindDareRequest = "dare_request"
 	KindDareSkipped = "dare_skipped"
+	KindRightAnswer = "right_answer"
+	KindWrongAnswer = "wrong_answer"
+	KindH2HLoss     = "h2h_loss"
+	KindTie         = "tie"
+	KindRejected    = "rejected"
 )
 
 // NewMoment describes a moment to record.

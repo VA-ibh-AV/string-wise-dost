@@ -116,3 +116,9 @@ export const ClockFace = ({ size = 36 }) => (
     <path d="M12 7v5l3 2" />
   </svg>
 )
+
+export const MoreIcon = ({ size = 20 }) => (
+  <svg {...svg(size, 2.6)}>
+    <path d="M5 12h.01M12 12h.01M19 12h.01" />
+  </svg>
+)

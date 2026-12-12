@@ -37,12 +37,6 @@ func (s *Server) handleCreateChallenge(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusBadRequest, "bad_game")
 		return
 	}
-	payload, answer, err := game.Validate(req.Payload, req.Answer)
-	if err != nil {
-		writeError(w, http.StatusBadRequest, "bad_move")
-		return
-	}
-
 	ctx := r.Context()
 	now := s.now()
 	tx, err := s.DB.BeginTx(ctx, nil)
@@ -51,6 +45,21 @@ func (s *Server) handleCreateChallenge(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	defer tx.Rollback()
+
+	promptID, rawPayload, err := resolvePrompt(ctx, tx, req.Game, req.Payload)
+	if err != nil {
+		if errors.Is(err, games.ErrBadMove) {
+			writeError(w, http.StatusBadRequest, "bad_move")
+		} else {
+			serverError(w, err)
+		}
+		return
+	}
+	payload, answer, err := game.Validate(rawPayload, req.Answer)
+	if err != nil {
+		writeError(w, http.StatusBadRequest, "bad_move")
+		return
+	}
 
 	var (
 		toUser, expires any
@@ -81,6 +90,13 @@ func (s *Server) handleCreateChallenge(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	id, _ := res.LastInsertId()
+
+	if promptID != 0 && !req.Invite {
+		if err := markPromptSeen(ctx, tx, u.ID, req.FriendID, promptID, now); err != nil {
+			serverError(w, err)
+			return
+		}
+	}
 
 	out := map[string]any{"id": id}
 	if req.Invite {
@@ -164,7 +180,8 @@ type summary struct {
 	Mine       bool    `json:"mine"` // I sent it
 	Friend     *person `json:"friend"`
 	YourTurn   bool    `json:"your_turn"`
-	Won        *bool   `json:"won,omitempty"` // finished: did I win
+	Won        *bool   `json:"won,omitempty"`    // finished: did I win
+	Result     string  `json:"result,omitempty"` // finished: won, lost or tie
 	CreatedAt  int64   `json:"created_at"`
 	ExpiresAt  *int64  `json:"expires_at"`
 	FinishedAt *int64  `json:"finished_at"`
@@ -178,17 +195,24 @@ func ptr(n sql.NullInt64) *int64 {
 	return &v
 }
 
-// won reports, for a finished one-step guessing game, whether the viewer won.
-func (c challengeRow) won(viewer int64) *bool {
-	if c.Status != "finished" || !c.Response.Valid {
-		return nil
+// outcome judges a finished challenge again from its stored answer and
+// response. ok is false when there is nothing to judge.
+func (c challengeRow) outcome() (games.Game, games.Outcome, bool) {
+	g, found := games.Enabled[c.Game]
+	if c.Status != "finished" || !c.Response.Valid || !found {
+		return nil, 0, false
 	}
-	right := strings.TrimSpace(c.Response.String) == strings.TrimSpace(c.Answer)
-	w := right // the responder wins on a right guess
-	if viewer == c.From.ID {
-		w = !right
+	o, _, err := g.Judge(json.RawMessage(c.Payload), json.RawMessage(c.Answer), json.RawMessage(c.Response.String))
+	return g, o, err == nil
+}
+
+// result is "won", "lost" or "tie" from the viewer's side, or "".
+func (c challengeRow) result(viewer int64) string {
+	g, o, ok := c.outcome()
+	if !ok {
+		return ""
 	}
-	return &w
+	return games.Result(g, o, viewer == c.From.ID)
 }
 
 func (c challengeRow) summary(viewer int64) summary {
@@ -196,7 +220,11 @@ func (c challengeRow) summary(viewer int64) summary {
 		ID: c.ID, Game: c.Game, Status: c.Status, Mine: c.From.ID == viewer,
 		YourTurn:  c.Status == "waiting" && c.TurnUser.Valid && c.TurnUser.Int64 == viewer,
 		CreatedAt: c.CreatedAt, ExpiresAt: ptr(c.ExpiresAt), FinishedAt: ptr(c.FinishedAt),
-		Won: c.won(viewer),
+		Result: c.result(viewer),
+	}
+	if s.Result != "" {
+		w := s.Result == "won"
+		s.Won = &w
 	}
 	if s.Mine {
 		s.Friend = c.To
@@ -244,10 +272,16 @@ func (s *Server) handleInbox(w http.ResponseWriter, r *http.Request) {
 		serverError(w, err)
 		return
 	}
+	reqs, err := loadRewardRequests(ctx, s.DB, u.ID, 0)
+	if err != nil {
+		serverError(w, err)
+		return
+	}
 	writeJSON(w, http.StatusOK, map[string]any{
-		"your_turn": yourTurn,
-		"waiting":   waiting,
-		"done":      done,
+		"your_turn":       yourTurn,
+		"waiting":         waiting,
+		"done":            done,
+		"reward_requests": reqs,
 	})
 }
 
@@ -294,6 +328,7 @@ func (s *Server) challengeView(ctx context.Context, c challengeRow, viewer int64
 	}
 	if c.Status == "finished" {
 		v["won"] = sm.Won
+		v["result"] = sm.Result
 		mine, err := creditsFor(ctx, s.DB, c.ID, viewer)
 		if err != nil {
 			return nil, err
@@ -405,7 +440,7 @@ func (s *Server) handleRespond(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusBadRequest, "bad_game")
 		return
 	}
-	right, resp, err := game.Judge(json.RawMessage(c.Answer), req.Response)
+	outcome, resp, err := game.Judge(json.RawMessage(c.Payload), json.RawMessage(c.Answer), req.Response)
 	if err != nil {
 		writeError(w, http.StatusBadRequest, "bad_move")
 		return
@@ -421,21 +456,7 @@ func (s *Server) handleRespond(w http.ResponseWriter, r *http.Request) {
 		serverError(w, err)
 		return
 	}
-
-	vars := map[string]any{
-		"sender_id": c.From.ID, "sender": c.From.Name,
-		"responder_id": u.ID, "responder": u.Name,
-		"game": c.Game,
-	}
-	moment := content.NewMoment{UserA: c.From.ID, UserB: u.ID, ChallengeID: c.ID, Vars: vars}
-	refs := credits.Refs{ChallengeID: c.ID}
-	if right {
-		err = credits.Add(ctx, tx, u.ID, credits.GuessRight, credits.ReasonGuessRight, refs, now)
-		moment.Kind, moment.SaidBy = content.KindCaughtLie, c.From.ID
-	} else {
-		err = credits.Add(ctx, tx, c.From.ID, credits.FooledYou, credits.ReasonFooled, refs, now)
-		moment.Kind, moment.SaidBy = content.KindFooledYou, u.ID
-	}
+	moment, err := settle(ctx, tx, c, u, game.Mode(), outcome, now)
 	if err != nil {
 		serverError(w, err)
 		return
@@ -460,6 +481,56 @@ func (s *Server) handleRespond(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	writeJSON(w, http.StatusOK, v)
+}
+
+// settle adds the credits for a judged challenge and picks its dost
+// moment: who earns what depends on the game's mode and the outcome.
+func settle(ctx context.Context, tx *sql.Tx, c challengeRow, responder User, mode games.Mode, o games.Outcome, now time.Time) (content.NewMoment, error) {
+	vars := map[string]any{
+		"sender_id": c.From.ID, "sender": c.From.Name,
+		"responder_id": responder.ID, "responder": responder.Name,
+		"game": c.Game,
+	}
+	m := content.NewMoment{UserA: c.From.ID, UserB: responder.ID, ChallengeID: c.ID, Vars: vars}
+	refs := credits.Refs{ChallengeID: c.ID}
+	add := func(user, amount int64, reason string) error {
+		return credits.Add(ctx, tx, user, amount, reason, refs, now)
+	}
+	var err error
+	switch mode {
+	case games.Bluff:
+		if o == games.Right {
+			err = add(responder.ID, credits.GuessRight, credits.ReasonGuessRight)
+			m.Kind, m.SaidBy = content.KindCaughtLie, c.From.ID
+		} else {
+			err = add(c.From.ID, credits.FooledYou, credits.ReasonFooled)
+			m.Kind, m.SaidBy = content.KindFooledYou, responder.ID
+		}
+	case games.Together:
+		if o == games.Right {
+			err = add(responder.ID, credits.GuessRight, credits.ReasonGuessRight)
+			m.Kind, m.SaidBy = content.KindRightAnswer, c.From.ID
+		} else {
+			m.Kind = content.KindWrongAnswer // said by Dost
+		}
+	case games.HeadToHead:
+		switch o {
+		case games.Tie:
+			if err = add(c.From.ID, credits.TieH2H, credits.ReasonTie); err == nil {
+				err = add(responder.ID, credits.TieH2H, credits.ReasonTie)
+			}
+			m.Kind = content.KindTie
+		case games.SenderWins:
+			err = add(c.From.ID, credits.WinH2H, credits.ReasonWin)
+			m.Kind, m.SaidBy = content.KindH2HLoss, responder.ID
+			vars["loser_id"], vars["loser"] = responder.ID, responder.Name
+		default:
+			err = add(responder.ID, credits.WinH2H, credits.ReasonWin)
+			m.Kind, m.SaidBy = content.KindH2HLoss, c.From.ID
+			vars["loser_id"], vars["loser"] = c.From.ID, c.From.Name
+		}
+	}
+	return m, err
 }
 
 // attachInviteChallenge hands a pending invite challenge to the friend

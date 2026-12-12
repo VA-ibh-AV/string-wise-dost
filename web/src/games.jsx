@@ -76,6 +76,7 @@ export const GAMES = [
   {
     slug: 'would_you_rather',
     verb: 'Guess their pick',
+    playable: true,
     // How-to-play cards: your move, friend's turn, winning.
     guide: [
       'Pick a question and secretly tap your choice.',
@@ -95,6 +96,7 @@ export const GAMES = [
   {
     slug: 'know_me',
     verb: 'Guess their answer',
+    playable: true,
     // How-to-play cards: your move, friend's turn, winning.
     guide: [
       'Pick a question about you and mark your real answer out of 4.',
@@ -114,6 +116,7 @@ export const GAMES = [
   {
     slug: 'rps',
     verb: 'Make your pick',
+    playable: true,
     // How-to-play cards: your move, friend's turn, winning.
     guide: [
       'Lock in rock, paper or scissors. It stays hidden.',

@@ -9,6 +9,7 @@ import { useData } from '../data.jsx'
 import { Avatar, Button, Confetti, DostLine, EmptyState, GuideSheet, PopIn, Shake, feedback, flyCoins } from '../kit/index.js'
 import { FlowHeader } from '../components/Layout.jsx'
 import { ClockFace, HappyFace, SadFace } from '../components/Icons.jsx'
+import { PLAY } from '../play/index.jsx'
 
 // One challenge: the answer screen on your turn, a waiting screen for
 // one you sent, and the result once it is over.
@@ -69,6 +70,7 @@ function Answer({ ch, onDone }) {
   const navigate = useNavigate()
   const { refresh } = useData()
   const game = gameBySlug[ch.game]
+  const play = PLAY[ch.game]
   const [pick, setPick] = useState(null)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
@@ -100,29 +102,36 @@ function Answer({ ch, onDone }) {
         <span className="small muted">{timeLeft(ch.expires_at)}</span>
       </div>
       <div>
-        <h1 className="h-flow">Spot the lie</h1>
-        <p className="muted small" style={{ marginTop: 4, fontSize: 14 }}>
-          Two are true, one is a lie. Tap the lie.
-        </p>
+        <h1 className="h-flow">{play.answerTitle(ch.from.name)}</h1>
+        {play.answerSub && (
+          <p className="muted small" style={{ marginTop: 4, fontSize: 14 }}>
+            {play.answerSub}
+          </p>
+        )}
       </div>
-      <div className="stack" role="radiogroup" aria-label="Which one is the lie?">
-        {ch.payload.statements.map((s, i) => (
-          <button
-            key={i}
-            type="button"
-            role="radio"
-            aria-checked={pick === i}
-            className={`pick-card${pick === i ? ' selected' : ''}`}
-            onClick={() => {
-              feedback('tap')
-              setPick(i)
-            }}
-          >
-            {s}
-            {pick === i && <span className="pick-note">Your pick: this is the lie</span>}
-          </button>
-        ))}
-      </div>
+      {play.question && <p className="question-card h-question">{play.question(ch.payload)}</p>}
+      {play.AnswerInput ? (
+        <play.AnswerInput pick={pick} onPick={setPick} />
+      ) : (
+        <div className="stack" role="radiogroup" aria-label={play.answerTitle(ch.from.name)}>
+          {play.options(ch.payload).map((s, i) => (
+            <button
+              key={i}
+              type="button"
+              role="radio"
+              aria-checked={pick === i}
+              className={`pick-card${pick === i ? ' selected' : ''}`}
+              onClick={() => {
+                feedback('tap')
+                setPick(i)
+              }}
+            >
+              {s}
+              {pick === i && <span className="pick-note">{play.pickNote}</span>}
+            </button>
+          ))}
+        </div>
+      )}
       {error && (
         <p className="form-error" role="alert">
           {error}
@@ -156,14 +165,7 @@ function Waiting({ ch }) {
           {ch.to ? `${ch.to.name} has ${timeLeft(ch.expires_at)}.` : 'Waiting for your dost to join from the invite link.'}
         </p>
       </section>
-      <ol className="statements">
-        {ch.payload.statements.map((s, i) => (
-          <li key={i} className={`statement${ch.answer === i ? ' lie' : ''}`}>
-            <span className={`tag ${ch.answer === i ? 'tag-lie' : 'tag-true'}`}>{ch.answer === i ? 'Lie' : 'True'}</span>
-            <span>{s}</span>
-          </li>
-        ))}
-      </ol>
+      <PlayReveal ch={ch} />
       {ch.invite_url && (
         <div className="share-box">
           <span className="share-link">{ch.invite_url}</span>
@@ -209,26 +211,25 @@ function Result({ ch, justPlayed }) {
     if (won) {
       setConfetti(1)
       feedback('success')
+    } else if (ch.result === 'tie') {
+      feedback('tap')
     } else {
       setShake(1)
       feedback('error')
     }
     const t = setTimeout(() => tilesRef.current && flyCoins(tilesRef.current, 6), 500)
     return () => clearTimeout(t)
-  }, [justPlayed, won])
+  }, [justPlayed, won, ch.result])
 
   let title, sub
   if (expired) {
     title = 'Time up!'
     sub = iSent ? `${friend?.name} didn't answer in 24 hours.` : `You didn't answer in 24 hours.`
-  } else if (iSent) {
-    title = won ? `You fooled ${friend.name}!` : `${friend.name} caught your lie`
-    sub = won ? `${friend.name} picked a true one.` : `${friend.name} spotted the lie.`
   } else {
-    title = won ? 'You caught the lie!' : `${friend.name} fooled you!`
-    sub = won ? 'You spotted the lie.' : 'You picked a true one.'
+    ;[title, sub] = PLAY[ch.game]?.result(ch, friend?.name) || ['', '']
   }
-  const face = expired ? 'neutral' : won ? 'won' : 'lost'
+  const tie = ch.result === 'tie'
+  const face = expired || tie ? 'neutral' : won ? 'won' : 'lost'
   const pickLabel = iSent ? `${friend?.name}'s pick` : 'Your pick'
 
   return (
@@ -237,7 +238,7 @@ function Result({ ch, justPlayed }) {
 
       <Shake trigger={shake}>
         <section className="result-top">
-          <PopIn className={`face ${face}`}>{expired ? <ClockFace /> : won ? <HappyFace /> : <SadFace />}</PopIn>
+          <PopIn className={`face ${face}`}>{expired ? <ClockFace /> : won || tie ? <HappyFace /> : <SadFace />}</PopIn>
           <h1 className="h-result">{title}</h1>
           <p className="muted" style={{ fontSize: 15 }}>
             {sub}
@@ -245,21 +246,7 @@ function Result({ ch, justPlayed }) {
         </section>
       </Shake>
 
-      <ol className="statements">
-        {ch.payload.statements.map((s, i) => {
-          const isLie = ch.answer === i
-          const picked = ch.response === i
-          return (
-            <li key={i} className={`statement${isLie ? ' lie' : ''}${picked ? ' picked' : ''}`}>
-              <span className={`tag ${isLie ? 'tag-lie' : 'tag-true'}`}>{isLie ? 'Lie' : 'True'}</span>
-              <span>
-                {s}
-                {picked && <span className="pick-label">{pickLabel}</span>}
-              </span>
-            </li>
-          )
-        })}
-      </ol>
+      <PlayReveal ch={ch} pickLabel={pickLabel} />
 
       {ch.moment && <DostLine moment={ch.moment} />}
 
@@ -290,4 +277,11 @@ function Result({ ch, justPlayed }) {
       <Confetti fire={confetti} />
     </main>
   )
+}
+
+// PlayReveal shows the game's own view of a challenge with its answer.
+function PlayReveal({ ch, pickLabel }) {
+  const Reveal = PLAY[ch.game]?.Reveal
+  if (!Reveal || ch.answer === undefined) return null
+  return <Reveal ch={ch} pickLabel={pickLabel} />
 }

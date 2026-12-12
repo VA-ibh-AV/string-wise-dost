@@ -63,4 +63,6 @@ export const REASONS = {
   first_game: 'First game of the day',
   redeem: 'Redeemed a reward',
   skip_dare: 'Skipped a dare',
+  win: 'Won a game',
+  tie: 'Tied a game',
 }

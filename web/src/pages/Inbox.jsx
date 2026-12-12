@@ -96,7 +96,8 @@ function InboxRow({ item }) {
   } else if (item.status === 'expired') {
     sub = `With ${friend} · expired`
   } else {
-    sub = `With ${friend} · ${item.won ? 'you won' : 'you lost'} · ${ago(item.finished_at)}`
+    const how = { won: 'you won', lost: 'you lost', tie: 'tie' }[item.result] || 'done'
+    sub = `With ${friend} · ${how} · ${ago(item.finished_at)}`
   }
   return (
     <Link to={`/c/${item.id}`} className="list-row">

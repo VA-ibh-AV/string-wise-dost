@@ -37,11 +37,15 @@ export function errorLine(err) {
     case 'not_enough_credits':
       return lines.notEnough
     case 'bad_move':
-      return 'Fill in all three facts and mark the lie.'
+      return 'Fill everything in and mark your answer.'
     case 'bad_dare':
       return 'Write the dare first (up to 140 characters).'
     case 'bad_cost':
       return 'Set a cost of at least 1 credit.'
+    case 'bad_name':
+      return 'Give the reward a name (up to 30 characters).'
+    case 'request_pending':
+      return 'Your dost has not answered the last request on this one yet.'
     case 'challenge_expired':
       return 'Time up! This challenge expired.'
     case 'already_finished':

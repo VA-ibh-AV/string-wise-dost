@@ -9,8 +9,9 @@ import { BackIcon, CloseIcon, GiftIcon, HomeIcon, InboxIcon, InfoIcon, PacksIcon
 // tabs={false}, as in the mockups.
 export default function Layout({ tabs = true }) {
   const { me } = useAuth()
-  const { inbox } = useData()
+  const { inbox, coupons } = useData()
   const count = inbox?.your_turn.length || 0
+  const rewardsCount = (inbox?.reward_requests || []).filter((q) => !q.mine).length + (coupons?.i_owe.length || 0)
 
   return (
     <div className={`shell${tabs ? '' : ' no-tabs'}`}>
@@ -30,6 +31,7 @@ export default function Layout({ tabs = true }) {
         <NavLink to="/rewards" className="side-link">
           <GiftIcon size={22} />
           Rewards
+          {rewardsCount > 0 && <span className="side-count">{rewardsCount}</span>}
         </NavLink>
         <NavLink to="/packs" className="side-link">
           <PacksIcon />
@@ -55,7 +57,7 @@ export default function Layout({ tabs = true }) {
           </NavLink>
           <NavLink to="/rewards" className="tab">
             <GiftIcon />
-            Rewards
+            {rewardsCount > 0 ? `Rewards · ${rewardsCount}` : 'Rewards'}
           </NavLink>
         </nav>
       )}

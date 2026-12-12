@@ -50,6 +50,18 @@ export const api = {
   feed: () => request('GET', '/api/feed'),
   react: (id, kind) => request('POST', `/api/moments/${id}/react`, { kind }),
 
+  prompts: (game, friendId, skip = []) => {
+    const q = new URLSearchParams({ game })
+    if (friendId) q.set('friend', friendId)
+    skip.forEach((id) => q.append('skip', id))
+    return request('GET', `/api/prompts?${q}`)
+  },
+  proposeReward: (friendId, name, cost) => request('POST', `/api/friends/${friendId}/rewards`, { name, cost }),
+  changeReward: (id, cost) => request('POST', `/api/rewards/${id}/change`, { cost }),
+  removeReward: (id) => request('POST', `/api/rewards/${id}/remove`),
+  approveReward: (id) => request('POST', `/api/rewards/${id}/approve`),
+  rejectReward: (id) => request('POST', `/api/rewards/${id}/reject`),
+
   history: () => request('GET', '/api/credits/history'),
   rewards: (friendId) => request('GET', `/api/friends/${friendId}/rewards`),
   coupons: () => request('GET', '/api/coupons'),
