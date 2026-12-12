@@ -76,7 +76,7 @@ function PackRow({ pack }) {
       <span className="grow">
         <span className="row-title block">{pack.theme}</span>
         <span className="row-sub block">
-          {game?.name} · {STATUS[pack.status]}
+          {game?.name} · {pack.custom ? `${pack.count} written by you two` : STATUS[pack.status]}
         </span>
       </span>
       <span className={`action-pill${action === 'View' ? ' quiet' : ''}`}>{action}</span>
@@ -256,11 +256,11 @@ export function PackPage() {
     )
   }
   const game = gameBySlug[pack.game]
-  const canRemove = pack.status === 'preview' && pack.count > 10
+  const canRemove = pack.custom || (pack.status === 'preview' && pack.count > 10)
 
   return (
     <main className="page">
-      <FlowHeader title={`${game?.name} pack`} onBack={() => navigate('/packs')} />
+      <FlowHeader title={pack.custom ? game?.name : `${game?.name} pack`} onBack={() => navigate('/packs')} />
 
       {pack.status === 'cooking' && (
         <div className="cooking">
@@ -287,7 +287,7 @@ export function PackPage() {
               (pack.mine
                 ? `Waiting for ${pack.friend.name} to approve. You can remove items you don't like.`
                 : `${pack.friend.name} made this pack. Remove anything you don't like, then approve it.`)}
-            {pack.status === 'approved' && `Ready! It's a deck in ${game?.name}.`}
+            {pack.status === 'approved' && (pack.custom ? `Questions you two wrote in ${game?.name}. Remove any you don't want.` : `Ready! It's a deck in ${game?.name}.`)}
             {pack.status === 'rejected' && (pack.mine ? `${pack.friend.name} rejected this pack.` : 'You rejected this pack.')}
             {pack.status === 'failed' && `Couldn't make this pack. Try another theme.`}
           </p>
@@ -332,7 +332,7 @@ export function PackPage() {
             </button>
           </>
         )}
-        {pack.status === 'approved' && (
+        {pack.status === 'approved' && pack.count > 0 && (
           <Button block onClick={() => navigate(`/new/${pack.game}?friend=${pack.friend.id}&pack=${pack.id}`)}>
             Play with this deck
           </Button>

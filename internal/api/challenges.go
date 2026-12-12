@@ -22,6 +22,9 @@ type createChallengeReq struct {
 	Invite   bool            `json:"invite"` // friend not on Dost yet: send with a new invite link
 	Payload  json.RawMessage `json:"payload"`
 	Answer   json.RawMessage `json:"answer"`
+	// Save, for a question the player wrote, adds it to the pair's "Our
+	// questions" deck. Missing means yes.
+	Save *bool `json:"save"`
 }
 
 // handleCreateChallenge sends a challenge to a friend, or creates it with
@@ -104,6 +107,16 @@ func (s *Server) handleCreateChallenge(w http.ResponseWriter, r *http.Request) {
 		}
 		toUser = req.FriendID
 		expires = now.Add(games.ChallengeLife).Unix()
+	}
+	if CustomGames[req.Game] && promptID == 0 && !req.Invite && (req.Save == nil || *req.Save) {
+		var q games.Question
+		_ = json.Unmarshal(payload, &q)
+		if promptID, err = saveOwnQuestion(ctx, tx, req.Game, u.ID, req.FriendID, q, now); err != nil {
+			serverError(w, err)
+			return
+		}
+		q.PromptID = promptID
+		payload, _ = json.Marshal(q)
 	}
 
 	res, err := tx.ExecContext(ctx, `

@@ -73,6 +73,7 @@ export default function NewChallenge() {
         ...(invite ? { invite: true } : { friend_id: friendId }),
         payload,
         answer,
+        ...(move.save === false ? { save: false } : {}),
       });
       flyCoins(btn, 4);
       if (PACK_GAMES.has(game.slug)) markSeen("pack_tip"); // the tip goes away after one game
@@ -195,7 +196,7 @@ function DeckPicker({ game, friendId, pack, onPick }) {
   useEffect(() => {
     api
       .packs(friendId, game)
-      .then((r) => setPacks(r.packs.filter((p) => p.status === "approved")))
+      .then((r) => setPacks(r.packs.filter((p) => p.status === "approved" && p.count > 0)))
       .catch(() => setPacks([]));
   }, [friendId, game]);
   return (
@@ -219,7 +220,7 @@ function DeckPicker({ game, friendId, pack, onPick }) {
             className={`deck-chip${pack === p.id ? " selected" : ""}`}
             onClick={() => onPick(p.id)}
           >
-            {p.theme}
+            {p.custom ? `✏️ ${p.theme}` : p.theme}
           </button>
         ))}
         <button

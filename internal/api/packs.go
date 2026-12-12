@@ -38,6 +38,7 @@ type packView struct {
 	CreatedAt int64        `json:"created_at"`
 	Items     []promptView `json:"items,omitempty"`
 	Count     int          `json:"count"`
+	Custom    bool         `json:"custom,omitempty"` // the pair's "Our questions" deck
 }
 
 type packRow struct {
@@ -47,14 +48,15 @@ type packRow struct {
 	Status       string
 	CreatedBy    int64
 	CreatedAt    int64
+	Custom       bool
 }
 
 func loadPack(ctx context.Context, q querier, id, viewer int64) (packRow, error) {
 	var p packRow
 	err := q.QueryRowContext(ctx, `
-		SELECT id, user_a, user_b, game, theme, status, created_by, created_at FROM packs
+		SELECT id, user_a, user_b, game, theme, status, created_by, created_at, custom FROM packs
 		WHERE id = ? AND (user_a = ? OR user_b = ?)`, id, viewer, viewer).
-		Scan(&p.ID, &p.UserA, &p.UserB, &p.Game, &p.Theme, &p.Status, &p.CreatedBy, &p.CreatedAt)
+		Scan(&p.ID, &p.UserA, &p.UserB, &p.Game, &p.Theme, &p.Status, &p.CreatedBy, &p.CreatedAt, &p.Custom)
 	return p, err
 }
 
@@ -70,7 +72,7 @@ func (s *Server) packView(ctx context.Context, p packRow, viewer int64, withItem
 	if err != nil {
 		return packView{}, err
 	}
-	v := packView{ID: p.ID, Game: p.Game, Theme: p.Theme, Status: p.Status, Mine: p.CreatedBy == viewer, Friend: friend, CreatedAt: p.CreatedAt}
+	v := packView{ID: p.ID, Game: p.Game, Theme: p.Theme, Status: p.Status, Mine: p.CreatedBy == viewer, Friend: friend, CreatedAt: p.CreatedAt, Custom: p.Custom}
 	rows, err := s.DB.QueryContext(ctx, `SELECT id, text, COALESCE(options, '[]') FROM prompts WHERE pack_id = ? ORDER BY id`, p.ID)
 	if err != nil {
 		return v, err
@@ -106,10 +108,10 @@ func (s *Server) handlePacks(w http.ResponseWriter, r *http.Request) {
 	game := r.URL.Query().Get("game")
 	now := s.now()
 	rows, err := s.DB.QueryContext(ctx, `
-		SELECT id, user_a, user_b, game, theme, status, created_by, created_at FROM packs
+		SELECT id, user_a, user_b, game, theme, status, created_by, created_at, custom FROM packs
 		WHERE user_a = ? AND user_b = ? AND (? = '' OR game = ?)
 		  AND (status NOT IN ('rejected', 'failed') OR created_at > ?)
-		ORDER BY id DESC`, a, b, game, game, now.Add(-24*time.Hour).Unix())
+		ORDER BY custom DESC, id DESC`, a, b, game, game, now.Add(-24*time.Hour).Unix())
 	if err != nil {
 		serverError(w, err)
 		return
@@ -117,7 +119,7 @@ func (s *Server) handlePacks(w http.ResponseWriter, r *http.Request) {
 	var list []packRow
 	for rows.Next() {
 		var p packRow
-		if err := rows.Scan(&p.ID, &p.UserA, &p.UserB, &p.Game, &p.Theme, &p.Status, &p.CreatedBy, &p.CreatedAt); err != nil {
+		if err := rows.Scan(&p.ID, &p.UserA, &p.UserB, &p.Game, &p.Theme, &p.Status, &p.CreatedBy, &p.CreatedAt, &p.Custom); err != nil {
 			rows.Close()
 			serverError(w, err)
 			return
@@ -147,7 +149,7 @@ func (s *Server) handlePacks(w http.ResponseWriter, r *http.Request) {
 func packsToday(ctx context.Context, q querier, a, b int64, now time.Time) (int, error) {
 	var n int
 	err := q.QueryRowContext(ctx, `
-		SELECT COUNT(*) FROM packs WHERE user_a = ? AND user_b = ? AND created_at >= ? AND status != 'failed'`,
+		SELECT COUNT(*) FROM packs WHERE user_a = ? AND user_b = ? AND created_at >= ? AND status != 'failed' AND custom = 0`,
 		a, b, credits.DayStart(now).Unix()).Scan(&n)
 	return n, err
 }
@@ -293,7 +295,7 @@ func (s *Server) handleRemovePackItem(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		return
 	}
-	if p.Status != "preview" {
+	if p.Status != "preview" && !p.Custom {
 		writeError(w, http.StatusConflict, "pack_not_in_preview")
 		return
 	}
@@ -308,7 +310,7 @@ func (s *Server) handleRemovePackItem(w http.ResponseWriter, r *http.Request) {
 		serverError(w, err)
 		return
 	}
-	if n <= content.PackMin {
+	if n <= content.PackMin && !p.Custom {
 		writeError(w, http.StatusConflict, "pack_too_small")
 		return
 	}
@@ -376,7 +378,7 @@ func (s *Server) handleRejectPack(w http.ResponseWriter, r *http.Request)  { s.a
 // friend, for the Inbox.
 func (s *Server) packsWaiting(ctx context.Context, viewer int64) ([]packView, error) {
 	rows, err := s.DB.QueryContext(ctx, `
-		SELECT id, user_a, user_b, game, theme, status, created_by, created_at FROM packs
+		SELECT id, user_a, user_b, game, theme, status, created_by, created_at, custom FROM packs
 		WHERE (user_a = ? OR user_b = ?) AND status = 'preview' AND created_by != ?
 		ORDER BY id DESC`, viewer, viewer, viewer)
 	if err != nil {
@@ -385,7 +387,7 @@ func (s *Server) packsWaiting(ctx context.Context, viewer int64) ([]packView, er
 	var list []packRow
 	for rows.Next() {
 		var p packRow
-		if err := rows.Scan(&p.ID, &p.UserA, &p.UserB, &p.Game, &p.Theme, &p.Status, &p.CreatedBy, &p.CreatedAt); err != nil {
+		if err := rows.Scan(&p.ID, &p.UserA, &p.UserB, &p.Game, &p.Theme, &p.Status, &p.CreatedBy, &p.CreatedAt, &p.Custom); err != nil {
 			rows.Close()
 			return nil, err
 		}

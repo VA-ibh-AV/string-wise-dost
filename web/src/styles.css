@@ -2337,3 +2337,24 @@ textarea.input {
   color: var(--text-3);
   font-size: 14px;
 }
+
+/* Save a written question to "Our questions" */
+.save-own {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+  padding: 12px 14px;
+  border-radius: 14px;
+  background: var(--surface);
+  font-size: 14px;
+  cursor: pointer;
+}
+.save-own input {
+  width: 20px;
+  height: 20px;
+  margin-top: 1px;
+  accent-color: var(--violet);
+}
+.save-own .muted {
+  font-size: 13px;
+}

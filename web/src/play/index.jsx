@@ -139,7 +139,8 @@ function QuestionMake({ game, friendId, pack, count, onChange }) {
   const [deck, setDeck] = useState([]) // prompts on offer
   const [at, setAt] = useState(0)
   const [seen, setSeen] = useState([]) // ids already shown, for Shuffle
-  const [own, setOwn] = useState(false) // writing your own (Know Me)
+  const [own, setOwn] = useState(false) // writing your own question
+  const [save, setSave] = useState(true) // keep it in "Our questions"
   const [question, setQuestion] = useState('')
   const [options, setOptions] = useState(Array(count).fill(''))
   const [pick, setPick] = useState(null)
@@ -168,12 +169,13 @@ function QuestionMake({ game, friendId, pack, count, onChange }) {
       onChange({
         payload: { question: question.trim(), options: opts },
         answer: pick,
+        save,
         ready: question.trim() && opts.every(Boolean) && new Set(opts.map((o) => o.toLowerCase())).size === count && pick !== null,
       })
     } else {
       onChange({ payload: current ? { prompt_id: current.id } : null, answer: pick, ready: !!current && pick !== null })
     }
-  }, [own, question, options, pick, current, count, onChange])
+  }, [own, question, options, pick, current, count, save, onChange])
 
   function shuffle() {
     feedback('tap')
@@ -189,7 +191,15 @@ function QuestionMake({ game, friendId, pack, count, onChange }) {
           <label htmlFor="q-own" className="fact-label">
             Your question
           </label>
-          <textarea id="q-own" className="fact-text" rows={2} maxLength={MAX_QUESTION} value={question} placeholder="What do I always order at the canteen?" onChange={(e) => setQuestion(e.target.value)} />
+          <textarea
+            id="q-own"
+            className="fact-text"
+            rows={2}
+            maxLength={MAX_QUESTION}
+            value={question}
+            placeholder={count === 2 ? 'Pahadon ki trip ya beach ki trip?' : 'What do I always order at the canteen?'}
+            onChange={(e) => setQuestion(e.target.value)}
+          />
         </div>
         {options.map((o, i) => (
           <div key={i} className={`fact-card${pick === i ? ' is-lie' : ''}`}>
@@ -200,17 +210,26 @@ function QuestionMake({ game, friendId, pack, count, onChange }) {
               id={`opt-${i}`}
               className="fact-text"
               style={{ minHeight: 0, borderBottom: '1px solid var(--line)', paddingBottom: 6 }}
-              placeholder={`Answer ${i + 1}`}
+              placeholder={count === 2 ? `Choice ${i + 1}` : `Answer ${i + 1}`}
               maxLength={MAX_OPTION}
               value={o}
               onChange={(e) => setOptions((os) => os.map((x, j) => (j === i ? e.target.value : x)))}
             />
             <label className="lie-radio">
-              <input type="radio" name="answer" checked={pick === i} onChange={() => setPick(i)} /> This is my real answer
+              <input type="radio" name="answer" checked={pick === i} onChange={() => setPick(i)} /> {count === 2 ? 'This is my real choice' : 'This is my real answer'}
             </label>
           </div>
         ))}
-        <button type="button" className="btn btn-link" onClick={() => setOwn(false)}>
+        {friendId > 0 && (
+          <label className="save-own">
+            <input type="checkbox" checked={save} onChange={(e) => setSave(e.target.checked)} />
+            <span>
+              Save to <strong>Our questions</strong>
+              <span className="muted block">Your dost can play it back with you later.</span>
+            </span>
+          </label>
+        )}
+        <button type="button" className="btn btn-link" onClick={() => (setOwn(false), setPick(null))}>
           Pick from the list instead
         </button>
       </div>
@@ -223,9 +242,14 @@ function QuestionMake({ game, friendId, pack, count, onChange }) {
       {current && (
         <motion.div key={current.id} className="question-card" initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }}>
           <span className="h-question">{current.question}</span>
-          <button type="button" className="chip-btn" onClick={shuffle}>
-            Another one
-          </button>
+          <div className="row" style={{ gap: 8, flexWrap: 'wrap' }}>
+            <button type="button" className="chip-btn" onClick={shuffle}>
+              Another one
+            </button>
+            <button type="button" className="chip-btn" onClick={() => (setOwn(true), setPick(null))}>
+              ✏️ Write your own
+            </button>
+          </div>
         </motion.div>
       )}
       {current && (
@@ -236,9 +260,9 @@ function QuestionMake({ game, friendId, pack, count, onChange }) {
           <PickList options={current.options} pick={pick} onPick={setPick} note="My answer" />
         </>
       )}
-      {count === 4 && (
-        <button type="button" className="btn btn-link" onClick={() => (setOwn(true), setPick(null))}>
-          Write your own question
+      {!current && !error && (
+        <button type="button" className="btn btn-primary" onClick={() => (setOwn(true), setPick(null))}>
+          ✏️ Write your own question
         </button>
       )}
     </div>
