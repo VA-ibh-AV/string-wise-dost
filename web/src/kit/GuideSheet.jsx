@@ -2,11 +2,12 @@ import { useState } from 'react'
 import { AnimatePresence, motion } from 'motion/react'
 import Sheet from './Sheet.jsx'
 import Button from './Button.jsx'
+import { GUIDE_ART, PACK_TIP } from '../tutorial/GuideArt.jsx'
 
 const STEP_TITLES = ['Your move', "Your dost's turn", 'What you win']
 
 // GuideSheet: the how-to-play guide for one game, as 3 swipeable cards
-// in a bottom sheet. Looping animations per card arrive in step 12.
+// in a bottom sheet, each with a small looping animation.
 export default function GuideSheet({ game, onClose }) {
   const [step, setStep] = useState(0)
   const [dir, setDir] = useState(1)
@@ -51,9 +52,10 @@ export default function GuideSheet({ game, onClose }) {
                 }}
               >
                 <span className="guide-step">{step + 1} / 3</span>
-                <game.Icon />
+                <div className="guide-art">{GUIDE_ART[game.slug] ? GUIDE_ART[game.slug][step]() : <game.Icon />}</div>
                 <h3 className="guide-title">{STEP_TITLES[step]}</h3>
                 <p className="guide-text">{game.guide[step]}</p>
+                {step === 0 && PACK_TIP.has(game.slug) && <p className="guide-tip">Tip: make a theme pack for new words.</p>}
               </motion.div>
             </AnimatePresence>
           </div>

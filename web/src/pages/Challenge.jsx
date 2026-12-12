@@ -12,6 +12,7 @@ import { ClockFace, HappyFace, SadFace } from '../components/Icons.jsx'
 import { PLAY } from '../play/index.jsx'
 import Board from '../play/Board.jsx'
 import AllowAlerts from '../components/AllowAlerts.jsx'
+import { useFirstGuide } from '../tutorial/seen.js'
 
 // One challenge: the answer screen on your turn, a waiting screen for
 // one you sent, and the result once it is over.
@@ -88,6 +89,7 @@ function Answer({ ch, onDone }) {
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
   const [guide, setGuide] = useState(null)
+  useFirstGuide(game, setGuide)
 
   async function lockIn() {
     setBusy(true)
@@ -171,6 +173,7 @@ function TttPlay({ ch, onDone }) {
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
   const [guide, setGuide] = useState(null)
+  useFirstGuide(game, setGuide)
   const mark = ch.mine ? 'X' : 'O'
 
   async function lockIn() {

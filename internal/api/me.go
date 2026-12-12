@@ -64,7 +64,8 @@ func (s *Server) handleSeen(w http.ResponseWriter, r *http.Request) {
 	u := currentUser(r)
 	ctx := r.Context()
 
-	if req.Guide != "" && !slices.Contains(Games, req.Guide) {
+	// Besides each game's guide, "pack_tip" is the one-time theme pack hint.
+	if req.Guide != "" && !slices.Contains(Games, req.Guide) && req.Guide != "pack_tip" {
 		writeError(w, http.StatusBadRequest, "bad_game")
 		return
 	}

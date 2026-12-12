@@ -22,7 +22,7 @@ export const GAMES = [
     guide: [
       'Type three facts about you and mark one as the lie.',
       'Your dost taps the fact they think is the lie.',
-      'Coins for a right guess, or for fooling them.',
+      '+10 for a right guess, or +10 for fooling them. Sending and answering earn +2 too.',
     ],
     name: 'Two Truths and a Lie',
     color: 'var(--game-two-truths)',
@@ -42,7 +42,7 @@ export const GAMES = [
     guide: [
       'Pick a word, then draw it on the canvas.',
       'Your dost sees the drawing and 4 words to choose from.',
-      'Coins for both of you on a right guess.',
+      '+5 each when your dost guesses right.',
     ],
     name: 'Scribble',
     color: 'var(--game-scribble)',
@@ -62,7 +62,7 @@ export const GAMES = [
     guide: [
       'Turn a movie or song title into emojis.',
       'Your dost picks from 4 titles.',
-      'Coins for both of you on a right guess.',
+      '+5 each when your dost guesses right.',
     ],
     name: 'Emoji Guess',
     color: 'var(--game-emoji)',
@@ -83,7 +83,7 @@ export const GAMES = [
     guide: [
       'Pick a question and secretly tap your choice.',
       'Your dost guesses which one you picked.',
-      'Coins for a right guess.',
+      '+10 to your dost for a right guess.',
     ],
     name: 'Would You Rather',
     color: 'var(--game-wyr)',
@@ -103,7 +103,7 @@ export const GAMES = [
     guide: [
       'Pick a question about you and mark your real answer out of 4.',
       'Your dost guesses your answer.',
-      'Coins for a right guess.',
+      '+10 to your dost for a right guess.',
     ],
     name: 'How Well Do You Know Me',
     color: 'var(--game-know-me)',
@@ -123,7 +123,7 @@ export const GAMES = [
     guide: [
       'Lock in rock, paper or scissors. It stays hidden.',
       'Your dost picks, then both are revealed.',
-      'Coins to the winner, a few each on a tie.',
+      '+10 to the winner, +3 each on a tie.',
     ],
     name: 'Rock Paper Scissors',
     color: 'var(--game-rps)',
@@ -144,7 +144,7 @@ export const GAMES = [
     guide: [
       'Place your X.',
       'The board travels to your dost for an O.',
-      'Three in a row wins.',
+      'Three in a row wins +10. A draw gives +3 each.',
     ],
     name: 'Tic-tac-toe',
     color: 'var(--game-ttt)',

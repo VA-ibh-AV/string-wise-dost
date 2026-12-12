@@ -1,5 +1,5 @@
 import { createContext, useCallback, useContext, useEffect, useState } from 'react'
-import { Navigate, Outlet, Route, Routes, useLocation } from 'react-router-dom'
+import { Navigate, Outlet, Route, Routes, useLocation, useSearchParams } from 'react-router-dom'
 import { api } from './api.js'
 import { lines } from './voice.js'
 import Layout from './components/Layout.jsx'
@@ -10,6 +10,8 @@ import Inbox from './pages/Inbox.jsx'
 import Rewards from './pages/Rewards.jsx'
 import Profile from './pages/Profile.jsx'
 import Packs, { NewPack, PackPage } from './pages/Packs.jsx'
+import Tutorial from './tutorial/Tutorial.jsx'
+import { useSeen } from './tutorial/seen.js'
 import PickFriend from './pages/PickFriend.jsx'
 import PickGame from './pages/PickGame.jsx'
 import NewChallenge from './pages/NewChallenge.jsx'
@@ -83,10 +85,28 @@ export default function App() {
 function RequireLogin() {
   const { me } = useAuth()
   const location = useLocation()
+  const [params, setParams] = useSearchParams()
+  const { markSeen } = useSeen()
   if (!me) return <Navigate to="/login" replace state={{ from: location.pathname + location.search }} />
+  // First visit: the tutorial plays over whatever screen opened (for an
+  // invite with a challenge, that challenge shows after it). Profile's
+  // "Replay tutorial" opens it with ?tutorial=1.
+  const replay = params.get('tutorial') === '1'
+  const showTutorial = !me.tutorial_done || replay
   return (
     <DataProvider>
       <Outlet />
+      {showTutorial && (
+        <Tutorial
+          onDone={() => {
+            markSeen('tutorial')
+            if (replay) {
+              params.delete('tutorial')
+              setParams(params, { replace: true })
+            }
+          }}
+        />
+      )}
     </DataProvider>
   )
 }

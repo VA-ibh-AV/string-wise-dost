@@ -1860,3 +1860,418 @@ textarea.input {
   flex: 1;
   min-width: 0;
 }
+
+/* ---- guide animations ---- */
+.guide-art {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 130px;
+}
+.guide-card .guide-art svg {
+  width: auto;
+  height: auto;
+}
+.guide-card .guide-art .ga-svg {
+  width: 110px;
+  height: 84px;
+}
+.guide-tip {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--violet);
+}
+.ga-rows {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  width: 100%;
+  max-width: 230px;
+}
+.ga-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  height: 30px;
+  padding: 0 10px;
+  border-radius: 10px;
+  background: var(--surface);
+  font-size: 13px;
+  font-weight: 600;
+}
+.ga-tag {
+  display: inline-flex;
+  align-items: center;
+  height: 20px;
+  padding: 0 8px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+.ga-coral {
+  background: var(--coral);
+  color: var(--coral-ink, #7a1f1f);
+}
+.ga-violet {
+  background: var(--violet);
+  color: #fff;
+}
+.ga-mint {
+  background: var(--mint);
+  color: var(--mint-ink, #0c5b3a);
+}
+.ga-center {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+}
+.ga-coins {
+  display: flex;
+  gap: 8px;
+}
+.ga-coin {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  background: var(--marigold);
+  border: 2px solid #e0a800;
+  font: 800 14px var(--font-head);
+  color: #6b4a00;
+}
+.ga-big {
+  font: 800 26px/1 var(--font-head);
+}
+.ga-face {
+  font-size: 36px;
+  line-height: 1;
+}
+.ga-split {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+}
+.ga-split .ga-svg {
+  flex: none;
+  width: 80px !important;
+  height: 62px !important;
+}
+.ga-emojis {
+  display: flex;
+  gap: 6px;
+  font-size: 34px;
+}
+.ga-emojis.small {
+  flex: none;
+  font-size: 22px;
+}
+.ga-chip {
+  padding: 4px 12px;
+  border-radius: 999px;
+  background: var(--surface);
+  font-weight: 700;
+}
+.ga-two {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.ga-choice {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 44px;
+  padding: 0 16px;
+  border-radius: 14px;
+  background: var(--surface);
+  font-weight: 700;
+}
+.ga-choice.picked {
+  outline: 3px solid var(--violet);
+}
+.ga-hand {
+  font-size: 44px;
+  line-height: 1;
+}
+.ga-vs {
+  font: 800 18px var(--font-head);
+}
+.ga-flip {
+  position: relative;
+  display: inline-block;
+  width: 64px;
+  height: 72px;
+  transform-style: preserve-3d;
+}
+.ga-flip-face,
+.ga-flip-back {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 14px;
+  backface-visibility: hidden;
+}
+.ga-flip-face {
+  background: var(--surface);
+  font-size: 34px;
+}
+.ga-flip-back {
+  background: var(--text);
+  color: var(--surface);
+  font: 800 28px var(--font-head);
+  transform: rotateY(180deg);
+}
+.ga-flip-back.solo {
+  position: static;
+  width: 64px;
+  height: 72px;
+  transform: none;
+}
+.ga-board {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(3, 30px);
+  gap: 4px;
+  padding: 6px;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.5);
+}
+.ga-cell {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 7px;
+  background: var(--surface);
+  font: 800 18px/1 var(--font-head);
+}
+.ga-x {
+  color: var(--violet);
+}
+.ga-o {
+  color: var(--coral-ink, #b23a3a);
+}
+.ga-board .ga-line {
+  position: absolute;
+  inset: 6px;
+  width: calc(100% - 12px) !important;
+  height: calc(100% - 12px) !important;
+  pointer-events: none;
+}
+
+/* ---- first-time tutorial ---- */
+.tutorial {
+  position: fixed;
+  inset: 0;
+  z-index: 200;
+  display: flex;
+  flex-direction: column;
+  padding: max(16px, env(safe-area-inset-top)) 20px max(20px, env(safe-area-inset-bottom));
+  background: var(--bg);
+  overflow: hidden;
+}
+.tut-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 48px;
+}
+.tut-screen {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+  max-width: 420px;
+  width: 100%;
+  margin: 0 auto;
+  text-align: center;
+  touch-action: pan-y;
+}
+.tut-art {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  min-height: 220px;
+}
+.tut-line {
+  margin: 0;
+  font: 800 26px/1.2 var(--font-head);
+  color: var(--text);
+}
+.tut-sub {
+  margin: 0;
+  font-size: 15px;
+}
+.tut-bottom {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  max-width: 420px;
+  width: 100%;
+  margin: 0 auto;
+}
+.tut-logo {
+  font-size: 88px;
+}
+.tut-phones {
+  position: relative;
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  width: 240px;
+}
+.tut-phone {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 70px;
+  height: 120px;
+  border: 3px solid var(--text);
+  border-radius: 16px;
+  background: var(--surface);
+  font-size: 30px;
+}
+.tut-note {
+  position: absolute;
+  left: 50%;
+  top: 40%;
+  margin-left: -18px;
+  font-size: 34px;
+}
+.tut-fan {
+  position: relative;
+  width: 60px;
+  height: 160px;
+}
+.tut-card {
+  position: absolute;
+  left: 0;
+  top: 40px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 60px;
+  height: 84px;
+  border-radius: 12px;
+  border: 2px solid var(--surface);
+  box-shadow: 0 4px 10px rgba(30, 20, 80, 0.15);
+  color: var(--text);
+}
+.tut-packs {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+}
+.tut-input {
+  display: inline-flex;
+  align-items: center;
+  min-width: 200px;
+  height: 46px;
+  padding: 0 14px;
+  border-radius: 14px;
+  background: var(--surface);
+  font-size: 17px;
+  font-weight: 600;
+  color: var(--text);
+}
+.tut-caret {
+  display: inline-block;
+  width: 2px;
+  height: 22px;
+  margin-left: 2px;
+  background: var(--violet);
+  animation: tut-blink 1s steps(1) infinite;
+}
+@keyframes tut-blink {
+  50% {
+    opacity: 0;
+  }
+}
+.tut-pot {
+  font-size: 56px;
+  line-height: 1;
+}
+.tut-jar-wrap {
+  position: relative;
+  width: 140px;
+  height: 150px;
+}
+.tut-jar {
+  position: absolute;
+  left: 10px;
+  bottom: 0;
+  width: 120px;
+  height: 110px;
+}
+.tut-coin {
+  position: absolute;
+  top: 10px;
+  z-index: 1;
+}
+.tut-coupon {
+  position: relative;
+  width: 230px;
+  height: 120px;
+  transform-style: preserve-3d;
+}
+.tut-coupon-face,
+.tut-coupon-back {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 12px;
+  border: 2px dashed var(--text);
+  border-radius: 18px;
+  backface-visibility: hidden;
+  font-size: 18px;
+  font-weight: 700;
+  color: var(--text);
+}
+.tut-coupon-face {
+  background: var(--marigold);
+}
+.tut-coupon-back {
+  flex-direction: column;
+  background: var(--coral);
+  transform: rotateY(180deg);
+  line-height: 1.3;
+}
+
+/* theme pack tip on the deck chip */
+.deck-chip.has-tip {
+  position: relative;
+  overflow: visible;
+  animation: tip-pulse 1.6s ease-in-out infinite;
+}
+.deck-tip {
+  margin: -4px 0 0;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--violet);
+}
+@keyframes tip-pulse {
+  50% {
+    box-shadow: 0 0 0 5px rgba(91, 63, 224, 0.18);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .deck-chip.has-tip,
+  .tut-caret {
+    animation: none;
+  }
+}

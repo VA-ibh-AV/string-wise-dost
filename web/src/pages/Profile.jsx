@@ -64,6 +64,16 @@ export default function Profile() {
         </label>
       </section>
 
+      <section className="section">
+        <button type="button" className="card toggle-row" style={{ width: '100%', border: 0, textAlign: 'left', padding: '12px 16px', cursor: 'pointer' }} onClick={() => navigate('/profile?tutorial=1')}>
+          <span>
+            <span className="row-title block">Replay tutorial</span>
+            <span className="row-sub block">The 6-screen tour of Dost</span>
+          </span>
+          <span aria-hidden="true">›</span>
+        </button>
+      </section>
+
       <AlertSettings />
 
       <section className="section">

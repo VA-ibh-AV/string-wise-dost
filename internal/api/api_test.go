@@ -236,8 +236,11 @@ func TestSeen(t *testing.T) {
 	if st, _ := e.do(c, "POST", "/api/me/seen", seenReq{Guide: "chess"}); st != 400 {
 		t.Fatalf("unknown game: %d", st)
 	}
+	if st, _ := e.do(c, "POST", "/api/me/seen", seenReq{Guide: "pack_tip"}); st != 204 {
+		t.Fatalf("pack tip: %d", st)
+	}
 	_, out := e.do(c, "GET", "/api/me", nil)
-	if out["tutorial_done"] != true || len(out["guides_seen"].([]any)) != 1 {
+	if out["tutorial_done"] != true || len(out["guides_seen"].([]any)) != 2 {
 		t.Fatalf("me: %v", out)
 	}
 }
