@@ -1,0 +1,7 @@
+web/node_modules
+web/dist
+data
+dost
+*.html
+!web/index.html
+.env

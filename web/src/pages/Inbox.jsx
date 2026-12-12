@@ -1,0 +1,113 @@
+import { useState } from 'react'
+import { Link, useSearchParams } from 'react-router-dom'
+import { useData } from '../data.jsx'
+import { lines } from '../voice.js'
+import { gameBySlug } from '../games.jsx'
+import { ago, timeLeft } from '../format.js'
+import { EmptyState, Sheet } from '../kit/index.js'
+import { InfoIcon } from '../components/Icons.jsx'
+
+const TABS = [
+  ['your_turn', 'Your turn'],
+  ['waiting', 'Waiting'],
+  ['done', 'Done'],
+]
+
+// Inbox, as in the "Inbox (mobile)" mockup.
+export default function Inbox() {
+  const { inbox } = useData()
+  const [params, setParams] = useSearchParams()
+  const tab = TABS.some(([k]) => k === params.get('tab')) ? params.get('tab') : 'your_turn'
+  const [help, setHelp] = useState(false)
+  const items = inbox?.[tab] || []
+
+  return (
+    <main className="page page-narrow">
+      <header className="page-header">
+        <h1 className="h-page">Inbox</h1>
+        <button type="button" className="icon-btn filled" aria-label="How the inbox works" onClick={() => setHelp(true)}>
+          <InfoIcon />
+        </button>
+      </header>
+
+      <div className="tabs" role="tablist" aria-label="Inbox filter">
+        {TABS.map(([key, label]) => {
+          const n = inbox?.[key]?.length || 0
+          return (
+            <button
+              key={key}
+              type="button"
+              role="tab"
+              className="tab-chip"
+              aria-selected={tab === key}
+              onClick={() => setParams(key === 'your_turn' ? {} : { tab: key }, { replace: true })}
+            >
+              {key !== 'done' && n > 0 ? `${label} · ${n}` : label}
+            </button>
+          )
+        })}
+      </div>
+
+      <div className="stack">
+        {inbox && items.length === 0 && (
+          <EmptyState line={tab === 'your_turn' ? lines.emptyInbox : tab === 'waiting' ? 'Nothing waiting on your dosts.' : 'No finished games yet.'}>
+            {tab !== 'done' && (
+              <Link to="/play" className="btn btn-soft">
+                Send a challenge
+              </Link>
+            )}
+          </EmptyState>
+        )}
+        {items.map((item) => (
+          <InboxRow key={item.id} item={item} />
+        ))}
+      </div>
+
+      <Sheet open={help} onClose={() => setHelp(false)} title="How the inbox works">
+        <div className="stack">
+          <p className="muted">
+            <strong>Your turn:</strong> challenges your dosts sent you. Answer within 24 hours or they expire.
+          </p>
+          <p className="muted">
+            <strong>Waiting:</strong> challenges you sent. {lines.waiting}
+          </p>
+          <p className="muted">
+            <strong>Done:</strong> finished games with their results.
+          </p>
+        </div>
+      </Sheet>
+    </main>
+  )
+}
+
+function InboxRow({ item }) {
+  const game = gameBySlug[item.game]
+  const friend = item.friend?.name
+  let sub = ''
+  let action = 'View'
+  let quiet = true
+  if (item.your_turn) {
+    sub = `From ${friend} · ${timeLeft(item.expires_at)}`
+    action = 'Play'
+    quiet = false
+  } else if (item.status === 'waiting') {
+    sub = friend ? `To ${friend} · ${timeLeft(item.expires_at)}` : 'Invite sent · waiting for your dost to join'
+    action = 'Waiting'
+  } else if (item.status === 'expired') {
+    sub = `With ${friend} · expired`
+  } else {
+    sub = `With ${friend} · ${item.won ? 'you won' : 'you lost'} · ${ago(item.finished_at)}`
+  }
+  return (
+    <Link to={`/c/${item.id}`} className="list-row">
+      <span className="game-tile" style={{ background: game?.color }}>
+        {game && <game.Icon />}
+      </span>
+      <span className="grow">
+        <span className="row-title block">{game?.name}</span>
+        <span className="row-sub block">{sub}</span>
+      </span>
+      <span className={`action-pill${quiet ? ' quiet' : ''}`}>{action}</span>
+    </Link>
+  )
+}

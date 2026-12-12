@@ -1,0 +1,480 @@
+package api
+
+import (
+	"context"
+	"database/sql"
+	"encoding/json"
+	"errors"
+	"net/http"
+	"strconv"
+	"strings"
+	"time"
+
+	"dost/internal/content"
+	"dost/internal/credits"
+	"dost/internal/games"
+)
+
+type createChallengeReq struct {
+	Game     string          `json:"game"`
+	FriendID int64           `json:"friend_id"`
+	Invite   bool            `json:"invite"` // friend not on Dost yet: send with a new invite link
+	Payload  json.RawMessage `json:"payload"`
+	Answer   json.RawMessage `json:"answer"`
+}
+
+// handleCreateChallenge sends a challenge to a friend, or creates it with
+// an invite link for a friend who is not on Dost yet. The 24-hour timer
+// for an invite challenge starts when the friend joins.
+func (s *Server) handleCreateChallenge(w http.ResponseWriter, r *http.Request) {
+	u := currentUser(r)
+	var req createChallengeReq
+	if !readJSON(w, r, &req) {
+		return
+	}
+	game, ok := games.Enabled[req.Game]
+	if !ok {
+		writeError(w, http.StatusBadRequest, "bad_game")
+		return
+	}
+	payload, answer, err := game.Validate(req.Payload, req.Answer)
+	if err != nil {
+		writeError(w, http.StatusBadRequest, "bad_move")
+		return
+	}
+
+	ctx := r.Context()
+	now := s.now()
+	tx, err := s.DB.BeginTx(ctx, nil)
+	if err != nil {
+		serverError(w, err)
+		return
+	}
+	defer tx.Rollback()
+
+	var (
+		toUser, expires any
+		code            string
+	)
+	if req.Invite {
+		code = newInviteCode()
+	} else {
+		ok, err := areFriends(ctx, tx, u.ID, req.FriendID)
+		if err != nil {
+			serverError(w, err)
+			return
+		}
+		if !ok || req.FriendID == u.ID {
+			writeError(w, http.StatusForbidden, "not_friends")
+			return
+		}
+		toUser = req.FriendID
+		expires = now.Add(games.ChallengeLife).Unix()
+	}
+
+	res, err := tx.ExecContext(ctx, `
+		INSERT INTO challenges (game, from_user, to_user, turn_user, payload, answer, created_at, expires_at, invite_code)
+		VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+		req.Game, u.ID, toUser, toUser, string(payload), string(answer), now.Unix(), expires, nullStr(code))
+	if err != nil {
+		serverError(w, err)
+		return
+	}
+	id, _ := res.LastInsertId()
+
+	out := map[string]any{"id": id}
+	if req.Invite {
+		expiresInvite := now.Add(inviteLife)
+		if _, err := tx.ExecContext(ctx,
+			`INSERT INTO invites (code, from_user, expires_at, created_at, challenge_id) VALUES (?, ?, ?, ?, ?)`,
+			code, u.ID, expiresInvite.Unix(), now.Unix(), id); err != nil {
+			serverError(w, err)
+			return
+		}
+		out["invite_url"] = strings.TrimRight(s.BaseURL, "/") + "/i/" + code
+		out["invite_expires_at"] = expiresInvite.Unix()
+	}
+
+	if err := credits.ForPlay(ctx, tx, u.ID, credits.ReasonSend, id, now); err != nil {
+		serverError(w, err)
+		return
+	}
+	if err := tx.Commit(); err != nil {
+		serverError(w, err)
+		return
+	}
+	writeJSON(w, http.StatusCreated, out)
+}
+
+func nullStr(s string) any {
+	if s == "" {
+		return nil
+	}
+	return s
+}
+
+// ---- views ----
+
+type challengeRow struct {
+	ID         int64
+	Game       string
+	From       person
+	To         *person
+	TurnUser   sql.NullInt64
+	Payload    string
+	Answer     string
+	Response   sql.NullString
+	Status     string
+	CreatedAt  int64
+	ExpiresAt  sql.NullInt64
+	FinishedAt sql.NullInt64
+	InviteCode sql.NullString
+}
+
+const challengeSelect = `
+	SELECT c.id, c.game, c.from_user, fu.name, fu.avatar,
+	       c.to_user, COALESCE(tu.name, ''), COALESCE(tu.avatar, ''),
+	       c.turn_user, c.payload, c.answer, c.response, c.status,
+	       c.created_at, c.expires_at, c.finished_at, c.invite_code
+	FROM challenges c
+	JOIN users fu ON fu.id = c.from_user
+	LEFT JOIN users tu ON tu.id = c.to_user `
+
+func scanChallenge(sc interface{ Scan(...any) error }) (challengeRow, error) {
+	var (
+		c      challengeRow
+		toID   sql.NullInt64
+		toName string
+		toAv   string
+	)
+	err := sc.Scan(&c.ID, &c.Game, &c.From.ID, &c.From.Name, &c.From.Avatar,
+		&toID, &toName, &toAv, &c.TurnUser, &c.Payload, &c.Answer, &c.Response, &c.Status,
+		&c.CreatedAt, &c.ExpiresAt, &c.FinishedAt, &c.InviteCode)
+	if toID.Valid {
+		c.To = &person{ID: toID.Int64, Name: toName, Avatar: toAv}
+	}
+	return c, err
+}
+
+// summary is one row in the inbox.
+type summary struct {
+	ID         int64   `json:"id"`
+	Game       string  `json:"game"`
+	Status     string  `json:"status"`
+	Mine       bool    `json:"mine"` // I sent it
+	Friend     *person `json:"friend"`
+	YourTurn   bool    `json:"your_turn"`
+	Won        *bool   `json:"won,omitempty"` // finished: did I win
+	CreatedAt  int64   `json:"created_at"`
+	ExpiresAt  *int64  `json:"expires_at"`
+	FinishedAt *int64  `json:"finished_at"`
+}
+
+func ptr(n sql.NullInt64) *int64 {
+	if !n.Valid {
+		return nil
+	}
+	v := n.Int64
+	return &v
+}
+
+// won reports, for a finished one-step guessing game, whether the viewer won.
+func (c challengeRow) won(viewer int64) *bool {
+	if c.Status != "finished" || !c.Response.Valid {
+		return nil
+	}
+	right := strings.TrimSpace(c.Response.String) == strings.TrimSpace(c.Answer)
+	w := right // the responder wins on a right guess
+	if viewer == c.From.ID {
+		w = !right
+	}
+	return &w
+}
+
+func (c challengeRow) summary(viewer int64) summary {
+	s := summary{
+		ID: c.ID, Game: c.Game, Status: c.Status, Mine: c.From.ID == viewer,
+		YourTurn:  c.Status == "waiting" && c.TurnUser.Valid && c.TurnUser.Int64 == viewer,
+		CreatedAt: c.CreatedAt, ExpiresAt: ptr(c.ExpiresAt), FinishedAt: ptr(c.FinishedAt),
+		Won: c.won(viewer),
+	}
+	if s.Mine {
+		s.Friend = c.To
+	} else {
+		f := c.From
+		s.Friend = &f
+	}
+	return s
+}
+
+func (s *Server) handleInbox(w http.ResponseWriter, r *http.Request) {
+	u := currentUser(r)
+	ctx := r.Context()
+	if err := games.ExpireOverdue(ctx, s.DB, s.now()); err != nil {
+		serverError(w, err)
+		return
+	}
+	rows, err := s.DB.QueryContext(ctx, challengeSelect+`
+		WHERE c.from_user = ? OR c.to_user = ?
+		ORDER BY COALESCE(c.finished_at, c.created_at) DESC
+		LIMIT 100`, u.ID, u.ID)
+	if err != nil {
+		serverError(w, err)
+		return
+	}
+	defer rows.Close()
+	yourTurn, waiting, done := []summary{}, []summary{}, []summary{}
+	for rows.Next() {
+		c, err := scanChallenge(rows)
+		if err != nil {
+			serverError(w, err)
+			return
+		}
+		sm := c.summary(u.ID)
+		switch {
+		case sm.YourTurn:
+			yourTurn = append(yourTurn, sm)
+		case c.Status == "waiting":
+			waiting = append(waiting, sm)
+		case len(done) < 20:
+			done = append(done, sm)
+		}
+	}
+	if err := rows.Err(); err != nil {
+		serverError(w, err)
+		return
+	}
+	writeJSON(w, http.StatusOK, map[string]any{
+		"your_turn": yourTurn,
+		"waiting":   waiting,
+		"done":      done,
+	})
+}
+
+// loadChallenge fetches a challenge the viewer takes part in.
+func loadChallenge(ctx context.Context, q querier, id, viewer int64) (challengeRow, error) {
+	c, err := scanChallenge(q.QueryRowContext(ctx, challengeSelect+`WHERE c.id = ?`, id))
+	if err != nil {
+		return c, err
+	}
+	if c.From.ID != viewer && (c.To == nil || c.To.ID != viewer) {
+		return c, sql.ErrNoRows
+	}
+	return c, nil
+}
+
+// creditsFor sums what each player earned from one challenge.
+func creditsFor(ctx context.Context, q querier, challengeID, userID int64) (int64, error) {
+	var sum int64
+	err := q.QueryRowContext(ctx,
+		`SELECT COALESCE(SUM(amount), 0) FROM credit_ledger WHERE challenge_id = ? AND user_id = ?`,
+		challengeID, userID).Scan(&sum)
+	return sum, err
+}
+
+// challengeView is the full challenge. The hidden answer is included
+// only for the sender, or for anyone once the game is over.
+func (s *Server) challengeView(ctx context.Context, c challengeRow, viewer int64) (map[string]any, error) {
+	sm := c.summary(viewer)
+	v := map[string]any{
+		"id": c.ID, "game": c.Game, "status": c.Status, "mine": sm.Mine,
+		"from": c.From, "to": c.To, "friend": sm.Friend, "your_turn": sm.YourTurn,
+		"created_at": c.CreatedAt, "expires_at": sm.ExpiresAt, "finished_at": sm.FinishedAt,
+		"payload": json.RawMessage(c.Payload),
+	}
+	if sm.Mine || c.Status != "waiting" {
+		v["answer"] = json.RawMessage(c.Answer)
+	}
+	if c.Response.Valid {
+		v["response"] = json.RawMessage(c.Response.String)
+	}
+	if sm.Mine && c.To == nil && c.InviteCode.Valid {
+		// Friend not on Dost yet: the sender can share the link again.
+		v["invite_url"] = strings.TrimRight(s.BaseURL, "/") + "/i/" + c.InviteCode.String
+	}
+	if c.Status == "finished" {
+		v["won"] = sm.Won
+		mine, err := creditsFor(ctx, s.DB, c.ID, viewer)
+		if err != nil {
+			return nil, err
+		}
+		friendCredits := int64(0)
+		if sm.Friend != nil {
+			if friendCredits, err = creditsFor(ctx, s.DB, c.ID, sm.Friend.ID); err != nil {
+				return nil, err
+			}
+		}
+		v["credits"] = map[string]int64{"me": mine, "friend": friendCredits}
+	}
+	if c.Status != "waiting" {
+		ms, err := loadMoments(ctx, s.DB, viewer, `AND m.challenge_id = ? ORDER BY m.id DESC LIMIT 1`, c.ID)
+		if err != nil {
+			return nil, err
+		}
+		if len(ms) > 0 {
+			v["moment"] = ms[0]
+		}
+	}
+	return v, nil
+}
+
+func pathID(r *http.Request) (int64, bool) {
+	id, err := strconv.ParseInt(r.PathValue("id"), 10, 64)
+	return id, err == nil
+}
+
+func (s *Server) handleGetChallenge(w http.ResponseWriter, r *http.Request) {
+	u := currentUser(r)
+	ctx := r.Context()
+	id, ok := pathID(r)
+	if !ok {
+		writeError(w, http.StatusNotFound, "not_found")
+		return
+	}
+	if err := games.ExpireOverdue(ctx, s.DB, s.now()); err != nil {
+		serverError(w, err)
+		return
+	}
+	c, err := loadChallenge(ctx, s.DB, id, u.ID)
+	if errors.Is(err, sql.ErrNoRows) {
+		writeError(w, http.StatusNotFound, "not_found")
+		return
+	}
+	if err != nil {
+		serverError(w, err)
+		return
+	}
+	v, err := s.challengeView(ctx, c, u.ID)
+	if err != nil {
+		serverError(w, err)
+		return
+	}
+	writeJSON(w, http.StatusOK, v)
+}
+
+type respondReq struct {
+	Response json.RawMessage `json:"response"`
+}
+
+// handleRespond answers a one-step game: the server judges it, adds the
+// credits and records the dost line, all in one transaction.
+func (s *Server) handleRespond(w http.ResponseWriter, r *http.Request) {
+	u := currentUser(r)
+	ctx := r.Context()
+	now := s.now()
+	id, ok := pathID(r)
+	if !ok {
+		writeError(w, http.StatusNotFound, "not_found")
+		return
+	}
+	var req respondReq
+	if !readJSON(w, r, &req) {
+		return
+	}
+
+	tx, err := s.DB.BeginTx(ctx, nil)
+	if err != nil {
+		serverError(w, err)
+		return
+	}
+	defer tx.Rollback()
+
+	c, err := loadChallenge(ctx, tx, id, u.ID)
+	if errors.Is(err, sql.ErrNoRows) {
+		writeError(w, http.StatusNotFound, "not_found")
+		return
+	}
+	if err != nil {
+		serverError(w, err)
+		return
+	}
+	if c.Status == "waiting" && c.ExpiresAt.Valid && c.ExpiresAt.Int64 <= now.Unix() {
+		writeError(w, http.StatusGone, "challenge_expired")
+		return
+	}
+	if c.Status != "waiting" {
+		writeError(w, http.StatusConflict, "already_finished")
+		return
+	}
+	if !c.TurnUser.Valid || c.TurnUser.Int64 != u.ID {
+		writeError(w, http.StatusForbidden, "not_your_turn")
+		return
+	}
+	game, ok := games.Enabled[c.Game]
+	if !ok {
+		writeError(w, http.StatusBadRequest, "bad_game")
+		return
+	}
+	right, resp, err := game.Judge(json.RawMessage(c.Answer), req.Response)
+	if err != nil {
+		writeError(w, http.StatusBadRequest, "bad_move")
+		return
+	}
+
+	if _, err := tx.ExecContext(ctx, `
+		UPDATE challenges SET status = 'finished', response = ?, turn_user = NULL, finished_at = ?
+		WHERE id = ? AND status = 'waiting'`, string(resp), now.Unix(), c.ID); err != nil {
+		serverError(w, err)
+		return
+	}
+	if err := credits.ForPlay(ctx, tx, u.ID, credits.ReasonAnswer, c.ID, now); err != nil {
+		serverError(w, err)
+		return
+	}
+
+	vars := map[string]any{
+		"sender_id": c.From.ID, "sender": c.From.Name,
+		"responder_id": u.ID, "responder": u.Name,
+		"game": c.Game,
+	}
+	moment := content.NewMoment{UserA: c.From.ID, UserB: u.ID, ChallengeID: c.ID, Vars: vars}
+	refs := credits.Refs{ChallengeID: c.ID}
+	if right {
+		err = credits.Add(ctx, tx, u.ID, credits.GuessRight, credits.ReasonGuessRight, refs, now)
+		moment.Kind, moment.SaidBy = content.KindCaughtLie, c.From.ID
+	} else {
+		err = credits.Add(ctx, tx, c.From.ID, credits.FooledYou, credits.ReasonFooled, refs, now)
+		moment.Kind, moment.SaidBy = content.KindFooledYou, u.ID
+	}
+	if err != nil {
+		serverError(w, err)
+		return
+	}
+	if _, err := content.AddMoment(ctx, tx, moment, now); err != nil {
+		serverError(w, err)
+		return
+	}
+	if err := tx.Commit(); err != nil {
+		serverError(w, err)
+		return
+	}
+
+	c, err = loadChallenge(ctx, s.DB, id, u.ID)
+	if err != nil {
+		serverError(w, err)
+		return
+	}
+	v, err := s.challengeView(ctx, c, u.ID)
+	if err != nil {
+		serverError(w, err)
+		return
+	}
+	writeJSON(w, http.StatusOK, v)
+}
+
+// attachInviteChallenge hands a pending invite challenge to the friend
+// who just joined, and starts its 24-hour timer. Returns 0 if none.
+func attachInviteChallenge(ctx context.Context, tx *sql.Tx, code string, userID int64, now time.Time) (int64, error) {
+	var chID sql.NullInt64
+	if err := tx.QueryRowContext(ctx, `SELECT challenge_id FROM invites WHERE code = ?`, code).Scan(&chID); err != nil {
+		return 0, err
+	}
+	if !chID.Valid {
+		return 0, nil
+	}
+	_, err := tx.ExecContext(ctx, `
+		UPDATE challenges SET to_user = ?, turn_user = ?, expires_at = ?
+		WHERE id = ? AND to_user IS NULL AND status = 'waiting'`,
+		userID, userID, now.Add(games.ChallengeLife).Unix(), chID.Int64)
+	return chID.Int64, err
+}

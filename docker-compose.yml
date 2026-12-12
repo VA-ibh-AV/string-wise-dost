@@ -1,0 +1,32 @@
+# Dost: app container plus its own nginx on host port 8085.
+# Cloudflare tunnel route: dost.string-wise.com -> HTTP localhost:8085
+#
+#   docker compose up -d --build       start or update
+#   docker compose logs -f dost        app logs
+#   docker compose exec dost /dost adduser -name N -pin 1234 -avatar 😎
+name: dost
+
+services:
+  dost:
+    build: .
+    environment:
+      DOST_ADDR: 0.0.0.0:8095
+      DOST_DB: /data/dost.db
+      DOST_BASE_URL: https://dost.string-wise.com
+    env_file:
+      - path: .env
+        required: false
+    volumes:
+      - ./data:/data
+    restart: unless-stopped
+
+  nginx:
+    image: nginx:alpine
+    ports:
+      - "8085:80"
+    volumes:
+      - ./deploy/nginx-dost.conf:/etc/nginx/conf.d/default.conf:ro
+    depends_on:
+      dost:
+        condition: service_healthy
+    restart: unless-stopped

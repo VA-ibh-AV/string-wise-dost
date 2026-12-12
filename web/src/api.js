@@ -1,0 +1,59 @@
+// Small fetch wrapper for the Go API. Errors come back as ApiError with
+// the server's stable error code (see voice.js for the friendly lines).
+
+export class ApiError extends Error {
+  constructor(status, code, data) {
+    super(code)
+    this.status = status
+    this.code = code
+    this.data = data
+  }
+}
+
+async function request(method, path, body) {
+  let res
+  try {
+    res = await fetch(path, {
+      method,
+      credentials: 'same-origin',
+      headers: body !== undefined ? { 'Content-Type': 'application/json' } : {},
+      body: body !== undefined ? JSON.stringify(body) : undefined,
+    })
+  } catch {
+    throw new ApiError(0, 'network_error', {})
+  }
+  if (res.status === 204) return null
+  let data = {}
+  try {
+    data = await res.json()
+  } catch {
+    // Non-JSON reply, for example from nginx when the app is restarting.
+  }
+  if (!res.ok) throw new ApiError(res.status, data.error || 'server_error', data)
+  return data
+}
+
+export const api = {
+  me: () => request('GET', '/api/me'),
+  login: (name, pin) => request('POST', '/api/login', { name, pin }),
+  logout: () => request('POST', '/api/logout'),
+  signup: (body) => request('POST', '/api/signup', body),
+  checkInvite: (code) => request('GET', `/api/invites/${encodeURIComponent(code)}`),
+  createInvite: () => request('POST', '/api/invites'),
+  friends: () => request('GET', '/api/friends'),
+  markSeen: (body) => request('POST', '/api/me/seen', body),
+
+  inbox: () => request('GET', '/api/inbox'),
+  createChallenge: (body) => request('POST', '/api/challenges', body),
+  challenge: (id) => request('GET', `/api/challenges/${id}`),
+  respond: (id, response) => request('POST', `/api/challenges/${id}/respond`, { response }),
+  feed: () => request('GET', '/api/feed'),
+  react: (id, kind) => request('POST', `/api/moments/${id}/react`, { kind }),
+
+  history: () => request('GET', '/api/credits/history'),
+  rewards: (friendId) => request('GET', `/api/friends/${friendId}/rewards`),
+  coupons: () => request('GET', '/api/coupons'),
+  redeem: (body) => request('POST', '/api/coupons', body),
+  couponDone: (id) => request('POST', `/api/coupons/${id}/done`),
+  couponSkip: (id) => request('POST', `/api/coupons/${id}/skip`),
+}

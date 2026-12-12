@@ -1,0 +1,56 @@
+// User-facing lines in the dost voice. Lines quoted from docs/plan.md
+// must stay word for word; the rest are plain, friendly English.
+
+export const lines = {
+  homeGreeting: ['Hello dost, bored?', 'Chal, ek game ho jaaye!'],
+  firstWelcome: 'Hello dost, bored? Chal, boredom ka ilaaj karte hain.',
+  yourTurn: 'Teri baari, dost!',
+  waiting: 'Dost abhi soch mein hai...',
+  tooLong: 'Zyada nahi bol rahe ho?',
+  emptyInbox: 'Inbox khaali hai. Chal, dost ko chhed!',
+  somethingBroke: 'Arre yaar, kuch toh gadbad hai. Phir se try kar?',
+  wrongPin: 'Arre, PIN bhool gaye kya?',
+  notEnough: 'Credits khatam, dost. Pehle khel, phir maang.',
+}
+
+// errorLine turns an ApiError into a line to show the player.
+export function errorLine(err) {
+  switch (err?.code) {
+    case 'wrong_pin':
+      return lines.wrongPin
+    case 'locked': {
+      const mins = Math.max(1, Math.ceil((err.data?.retry_after || 600) / 60))
+      return `Too many wrong PINs. Try again in ${mins} min.`
+    }
+    case 'bad_name':
+      return 'Name needs 2 to 20 letters or numbers.'
+    case 'bad_pin':
+      return 'PIN must be exactly 4 digits.'
+    case 'bad_avatar':
+      return 'Pick an avatar first.'
+    case 'name_taken':
+      return 'That name is taken. Try another one.'
+    case 'invite_not_found':
+    case 'invite_used':
+    case 'invite_expired':
+      return 'This invite link is used or expired. Ask your dost for a new one.'
+    case 'not_enough_credits':
+      return lines.notEnough
+    case 'bad_move':
+      return 'Fill in all three facts and mark the lie.'
+    case 'bad_dare':
+      return 'Write the dare first (up to 140 characters).'
+    case 'bad_cost':
+      return 'Set a cost of at least 1 credit.'
+    case 'challenge_expired':
+      return 'Time up! This challenge expired.'
+    case 'already_finished':
+      return 'This one is already done.'
+    case 'not_friends':
+      return 'You can only play with your dosts.'
+    case 'network_error':
+      return 'No internet? Check your connection and try again.'
+    default:
+      return lines.somethingBroke
+  }
+}

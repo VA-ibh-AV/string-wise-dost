@@ -1,0 +1,146 @@
+package api
+
+import (
+	"encoding/json"
+	"net/http"
+	"slices"
+
+	"dost/internal/credits"
+)
+
+// Games lists the slug of every game. Guides are tracked per slug.
+var Games = []string{
+	"two_truths",
+	"scribble",
+	"emoji_guess",
+	"would_you_rather",
+	"know_me",
+	"rps",
+	"tic_tac_toe",
+}
+
+func (s *Server) handleMe(w http.ResponseWriter, r *http.Request) {
+	u := currentUser(r)
+	var (
+		balance      int64
+		tutorialDone bool
+		guidesJSON   string
+	)
+	if err := s.DB.QueryRowContext(r.Context(),
+		`SELECT credits, tutorial_done, guides_seen FROM users WHERE id = ?`, u.ID).
+		Scan(&balance, &tutorialDone, &guidesJSON); err != nil {
+		serverError(w, err)
+		return
+	}
+	guides := []string{}
+	_ = json.Unmarshal([]byte(guidesJSON), &guides)
+	week, err := credits.Week(r.Context(), s.DB, u.ID, s.now())
+	if err != nil {
+		serverError(w, err)
+		return
+	}
+	writeJSON(w, http.StatusOK, map[string]any{
+		"credits_week":  week,
+		"id":            u.ID,
+		"name":          u.Name,
+		"avatar":        u.Avatar,
+		"credits":       balance,
+		"tutorial_done": tutorialDone,
+		"guides_seen":   guides,
+	})
+}
+
+type seenReq struct {
+	Tutorial bool   `json:"tutorial"`
+	Guide    string `json:"guide"`
+}
+
+// handleSeen marks the tutorial, or one game's how-to-play guide, as seen.
+func (s *Server) handleSeen(w http.ResponseWriter, r *http.Request) {
+	var req seenReq
+	if !readJSON(w, r, &req) {
+		return
+	}
+	u := currentUser(r)
+	ctx := r.Context()
+
+	if req.Guide != "" && !slices.Contains(Games, req.Guide) {
+		writeError(w, http.StatusBadRequest, "bad_game")
+		return
+	}
+	if !req.Tutorial && req.Guide == "" {
+		writeError(w, http.StatusBadRequest, "bad_request")
+		return
+	}
+
+	tx, err := s.DB.BeginTx(ctx, nil)
+	if err != nil {
+		serverError(w, err)
+		return
+	}
+	defer tx.Rollback()
+
+	if req.Tutorial {
+		if _, err := tx.ExecContext(ctx, `UPDATE users SET tutorial_done = 1 WHERE id = ?`, u.ID); err != nil {
+			serverError(w, err)
+			return
+		}
+	}
+	if req.Guide != "" {
+		var guidesJSON string
+		if err := tx.QueryRowContext(ctx, `SELECT guides_seen FROM users WHERE id = ?`, u.ID).Scan(&guidesJSON); err != nil {
+			serverError(w, err)
+			return
+		}
+		guides := []string{}
+		_ = json.Unmarshal([]byte(guidesJSON), &guides)
+		if !slices.Contains(guides, req.Guide) {
+			guides = append(guides, req.Guide)
+			b, _ := json.Marshal(guides)
+			if _, err := tx.ExecContext(ctx, `UPDATE users SET guides_seen = ? WHERE id = ?`, string(b), u.ID); err != nil {
+				serverError(w, err)
+				return
+			}
+		}
+	}
+	if err := tx.Commit(); err != nil {
+		serverError(w, err)
+		return
+	}
+	w.WriteHeader(http.StatusNoContent)
+}
+
+type friend struct {
+	ID     int64  `json:"id"`
+	Name   string `json:"name"`
+	Avatar string `json:"avatar"`
+}
+
+func (s *Server) handleFriends(w http.ResponseWriter, r *http.Request) {
+	u := currentUser(r)
+	rows, err := s.DB.QueryContext(r.Context(), `
+		SELECT u.id, u.name, u.avatar
+		FROM friendships f
+		JOIN users u ON u.id = CASE WHEN f.user_a = ? THEN f.user_b ELSE f.user_a END
+		WHERE f.user_a = ? OR f.user_b = ?
+		ORDER BY u.name COLLATE NOCASE`, u.ID, u.ID, u.ID)
+	if err != nil {
+		serverError(w, err)
+		return
+	}
+	defer rows.Close()
+	friends := []friend{}
+	for rows.Next() {
+		var f friend
+		if err := rows.Scan(&f.ID, &f.Name, &f.Avatar); err != nil {
+			serverError(w, err)
+			return
+		}
+		friends = append(friends, f)
+	}
+	if err := rows.Err(); err != nil {
+		serverError(w, err)
+		return
+	}
+	writeJSON(w, http.StatusOK, map[string]any{"friends": friends})
+}
