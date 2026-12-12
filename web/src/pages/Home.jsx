@@ -1,4 +1,6 @@
+import { useEffect, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
+import { api } from '../api.js'
 import { useAuth } from '../App.jsx'
 import { useData } from '../data.jsx'
 import { lines } from '../voice.js'
@@ -60,6 +62,7 @@ export default function Home() {
           </Link>
         </div>
       </header>
+      <Streaks />
 
       <div className="home-cols">
         <div className="home-main" style={{ display: 'flex', flexDirection: 'column', gap: 20 }}>
@@ -219,5 +222,32 @@ function WaitingCard({ owe, asks }) {
         Review
       </Link>
     </section>
+  )
+}
+
+// Streaks: one chip per dost with a streak, and a nudge to play today
+// when today does not count yet.
+function Streaks() {
+  const [friends, setFriends] = useState([])
+  useEffect(() => {
+    api
+      .friends()
+      .then((r) => setFriends(r.friends.filter((f) => f.streak?.days > 0)))
+      .catch(() => {})
+  }, [])
+  if (friends.length === 0) return null
+  return (
+    <div className="streak-row">
+      {friends.map((f) => (
+        <Link key={f.id} to={`/play/game?friend=${f.id}`} className={`streak-chip${f.streak.today ? '' : ' at-risk'}`}>
+          <span aria-hidden="true">🔥</span>
+          <strong>{f.streak.days}</strong>
+          <span>
+            din with {f.name}
+            {!f.streak.today && (f.streak.played_today ? ` · ${f.name} ki baari aaj` : ' · aaj khelna baaki')}
+          </span>
+        </Link>
+      ))}
+    </div>
   )
 }

@@ -32,6 +32,8 @@ const (
 	KindRejected    = "rejected"
 	KindDrawingFail = "drawing_fail"
 	KindNudge       = "nudge"
+	KindStreak      = "streak_7"
+	KindStreakEnd   = "streak_end"
 )
 
 // NewMoment describes a moment to record.

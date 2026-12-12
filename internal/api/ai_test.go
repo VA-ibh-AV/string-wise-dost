@@ -81,12 +81,13 @@ func TestRefill(t *testing.T) {
 	e.pair()
 	f := &fakeAI{reply: func(p string) any { return items(p, 50, "ai") }}
 	ctx := context.Background()
-	// Every starter list but Scribble (63 words) is under 50 items.
+	// Every starter list but Scribble (63 words) and the two movie lists
+	// (97 and 80 titles) is under 50 items.
 	if err := jobs.AIContent(ctx, e.srv.DB, f, e.now); err != nil {
 		t.Fatal(err)
 	}
-	// 4 refills plus the weekly lines.
-	if f.calls != len(content.Specs) {
+	// The refills plus the weekly lines.
+	if f.calls != len(content.Specs)-2 {
 		t.Fatalf("AI calls: %d", f.calls)
 	}
 	var n int
@@ -101,7 +102,7 @@ func TestRefill(t *testing.T) {
 		t.Fatalf("refilled again: %d calls", f.calls)
 	}
 	// The same batch again is all repeats: nothing new is saved.
-	s, _ := content.SpecFor("emoji_guess", "movie")
+	s, _ := content.SpecFor("emoji_guess", "song")
 	if got, _ := content.RefillSpec(ctx, e.srv.DB, f, s, e.now); got != 0 {
 		t.Fatalf("saved repeats: %d", got)
 	}
@@ -134,7 +135,7 @@ func TestFreshLines(t *testing.T) {
 	if err != nil || n != 2 {
 		t.Fatalf("saved %d lines, err %v", n, err)
 	}
-	if !strings.Contains(f.prompts[0], "Jawab de jaldi") {
+	if !strings.Contains(f.prompts[0], "Aapki baari hai") {
 		t.Fatalf("current lines not used as examples")
 	}
 	if due, _ := content.LinesDue(context.Background(), e.srv.DB, e.now.Add(6*24*time.Hour)); due {

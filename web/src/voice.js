@@ -1,16 +1,17 @@
-// User-facing lines in the dost voice. Lines quoted from docs/plan.md
-// must stay word for word; the rest are plain, friendly English.
+// User-facing lines in the dost voice: polite Hinglish (the "aap" form,
+// never tu or tum). docs/dost-lines.md lists every line for review.
 
 export const lines = {
-  homeGreeting: ['Hello dost, bored?', 'Chal, ek game ho jaaye!'],
-  firstWelcome: 'Hello dost, bored? Chal, boredom ka ilaaj karte hain.',
-  yourTurn: 'Teri baari, dost!',
-  waiting: 'Dost abhi soch mein hai...',
-  tooLong: 'Zyada nahi bol rahe ho?',
-  emptyInbox: 'Inbox khaali hai. Chal, dost ko chhed!',
-  somethingBroke: 'Arre yaar, kuch toh gadbad hai. Phir se try kar?',
+  homeGreeting: ['Hello dost, bored?', 'Chaliye, ek game ho jaaye!'],
+  firstWelcome: 'Hello dost, bored? Chaliye, boredom ka ilaaj karte hain.',
+  yourTurn: 'Aapki baari, dost!',
+  waiting: 'Dost abhi soch rahe hain...',
+  tooLong: 'Thoda zyada ho gaya, dost?',
+  emptyInbox: 'Inbox khaali hai. Dost ko ek game bhejiye!',
+  somethingBroke: 'Arre, kuch gadbad ho gayi. Ek baar phir try kijiye?',
   wrongPin: 'Arre, PIN bhool gaye kya?',
-  notEnough: 'Credits khatam, dost. Pehle khel, phir maang.',
+  notEnough: 'Credits kam pad gaye, dost. Thoda khel lijiye, phir maangiye.',
+  packCooking: 'Masala daal rahe hain, tab tak ek chai pee lijiye.',
 }
 
 // errorLine turns an ApiError into a line to show the player.

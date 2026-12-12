@@ -106,11 +106,11 @@ In a theme pack, the wrong options come from the same pack, so they stay on them
 The dost voice lines live in the database too, so they can grow over time without a new release.
 
 1. Every moment (a loss, a dare, a nudge) has a pool of lines. When it happens, the server picks one at random, skipping lines this pair saw recently.
-2. Once a week, the refill job asks the AI for 5 new lines per moment. The request includes the current lines as examples, so new ones match the style: desi Hinglish, playful, office-safe, under 60 characters.
+2. Once a week, the refill job asks the AI for 5 new lines per moment. The request includes the current lines as examples, so new ones match the style: desi Hinglish in the polite "aap" form, playful, office-safe, under 60 characters. Lines with tu, tum or crude words are rejected.
 3. New AI lines go live automatically once they pass the same checks as any batch: office-safe, right length, no repeats, nothing from the blocked-words list.
 4. Every shared line gets two quick reactions on its speech bubble: a laugh and a meh. Lines that collect many mehs retire on their own, so the players themselves weed out weak ones.
 
-Lines can carry blanks like {friend}, {game} or {reward}, filled in when shown, for example "{friend} ki drawing dekh ke Picasso bhi ro dega". That keeps lines personal without calling the AI each time.
+Lines can carry blanks like {friend}, {game} or {reward}, filled in when shown, for example "{sender} ki drawing samajhna mushkil tha!". That keeps lines personal without calling the AI each time.
 
 For festivals and special days, like Diwali, Holi, Monday mornings or cricket match days, the job can also write a small set of seasonal lines that show only on those days.
 
@@ -182,40 +182,40 @@ The app should feel like a game, not a work tool: bright, bouncy and easy to rea
 
 **The dost voice**
 
-Starting lines. The list keeps growing with AI-written lines, as the AI content section explains.
+Starting lines, all in the polite "aap" form (never tu or tum, nothing crude). The full list is in docs/dost-lines.md. It keeps growing with AI-written lines, as the AI content section explains.
 
 | Moment | Line | Seen by |
 | --- | --- | --- |
-| Home greeting | "Hello dost, bored? Chal, ek game ho jaaye!" | You only |
-| First-time welcome | "Hello dost, bored? Chal, boredom ka ilaaj karte hain." | You only |
-| Your turn | "Teri baari, dost!" | You only |
-| Waiting for your friend | "Dost abhi soch mein hai..." | You only |
-| Friend slow to answer (nudge) | "Jawab de jaldi, warna dhar dungi!" | Both |
+| Home greeting | "Hello dost, bored? Chaliye, ek game ho jaaye!" | You only |
+| First-time welcome | "Hello dost, bored? Chaliye, boredom ka ilaaj karte hain." | You only |
+| Your turn | "Aapki baari, dost!" | You only |
+| Waiting for your friend | "Dost abhi soch rahe hain..." | You only |
+| Friend slow to answer (nudge) | "Jawab dijiye jaldi, intezaar ho raha hai!" | Both |
 | Challenge left unanswered too long | "Naraz hoon main." | Both |
-| Typing past the character limit | "Zyada nahi bol rahe ho?" | You only |
-| Locking in a Rock Paper Scissors pick | "Mantra phook dunga!" | Both |
+| Typing past the character limit | "Thoda zyada ho gaya, dost?" | You only |
+| Locking in a Rock Paper Scissors pick | "Chaal chal di, ab dekhte hain!" | Both |
 | Right answer | "Wah dost, kya baat hai!" | Both |
 | Wrong answer | "Arre, so close! Bas thoda sa reh gaya." | Both |
-| You fooled your friend | "Pagal bana diya, dost!" | Both |
+| You fooled your friend | "Kya chaal chali, dost!" | Both |
 | Your friend fooled you | "Dost dost na raha..." | Both |
-| Your friend caught your lie | "Kaali zubaan hai tumhari!" | Both |
-| Friend couldn't guess your drawing | "Itna bura koi kaise ho sakta hai?" | Both |
-| Head-to-head win | "Jeet tumhari, dost! Party kab hai?" | Both |
-| Head-to-head loss | "Beizzati mat karo mere saath!" | Both |
-| Lost 3 in a row | "Phone dena apna, phek ke maarna hai!" | Both |
-| Your win streak ends | "Laga di nazar!" | Both |
+| Your friend caught your lie | "Kaali zubaan hai aapki!" | Both |
+| Friend couldn't guess your drawing | "Drawing achhi thi, bas samajh nahi aayi." | Both |
+| Head-to-head win | "Jeet aapki, dost! Party kab hai?" | Both |
+| Head-to-head loss | "Rematch toh banta hai!" | Both |
+| Lost 3 in a row | "Teen baar haar? Ek chai break le lijiye!" | Both |
+| Your daily streak ends | "Laga di nazar!" | Both |
 | Tie or draw | "Barabar ki takkar!" | Both |
-| Dare request received | "Aaj main dhara jaaunga!" | Both |
-| Dare skipped | "Dare skip kiya? Kohni marungi!" | Both |
+| Dare request received | "Aaj aapki himmat dekhte hain!" | Both |
+| Dare skipped | "Dare skip kar diya? Koi nahi, agli baar!" | Both |
 | Reward or pack rejected | "Itna bhi nahi kar sakte mere liye?" | Both |
 | Coupon owed | "Udhaar baaki hai, dost: Vaibhav ki cookie!" | Both |
 | Coupon done | "Hisaab barabar!" | Both |
-| Not enough credits | "Credits khatam, dost. Pehle khel, phir maang." | You only |
-| Too many games in one day | "Bas kar, warna I-card udke aayega udhar!" | Both |
-| Empty inbox | "Inbox khaali hai. Chal, dost ko chhed!" | You only |
+| Not enough credits | "Credits kam pad gaye, dost. Thoda khel lijiye, phir maangiye." | You only |
+| Too many games in one day | "Bas kijiye, warna boss dekh lenge!" | Both |
+| Empty inbox | "Inbox khaali hai. Dost ko ek game bhejiye!" | You only |
 | Wrong PIN | "Arre, PIN bhool gaye kya?" | You only |
-| Theme pack being made | "Masala daal rahe hain, ek chai pi le tab tak." | You only |
-| Something broke | "Arre yaar, kuch toh gadbad hai. Phir se try kar?" | You only |
+| Theme pack being made | "Masala daal rahe hain, tab tak ek chai pee lijiye." | You only |
+| Something broke | "Arre, kuch gadbad ho gayi. Ek baar phir try kijiye?" | You only |
 
 When a moment happens to one player, both friends see its line: on the result screen and in a small dost feed on the home screen, the latest moments between the two of you. Lines in a player's own voice, like a loss, being upset or a dare coming in, show as a speech bubble from that player's avatar. The rest come from Dost itself. Lines about only your own screen, like login, loading, typing or errors, stay on your phone.
 
@@ -235,11 +235,11 @@ A new player arrives through an invite link and sees a short animated tutorial b
 
 Five short screens, each with one animation and one line of text. A Skip button is always visible, and the tutorial can be replayed from the profile.
 
-1. **Welcome:** the Dost logo bounces in. "Hello dost, bored? Chal, boredom ka ilaaj karte hain."
-2. **Challenges:** a paper note flies from one phone to another. "Tu apni chaal chal, dost free hoke jawab dega."
-3. **Games:** the seven game cards fan out like a hand of cards. "Saat games hain, jo mann kare khel."
-4. **Credits:** coins drop into a jar. "Khelo, jeeto, credits kamao."
-5. **Rewards:** a coupon flips over to show "Udhaar baaki: Vaibhav ki cookie". "Credits do, dost se cookie aur dare lo."
+1. **Welcome:** the Dost logo bounces in. "Hello dost, bored? Chaliye, boredom ka ilaaj karte hain."
+2. **Challenges:** a paper note flies from one phone to another. "Aap apni chaal chaliye, dost free hokar jawab denge."
+3. **Games:** the seven game cards fan out like a hand of cards. "Saat games hain, jo mann kare kheliye."
+4. **Credits:** coins drop into a jar. "Kheliye, jeetiye, credits kamaiye."
+5. **Rewards:** a coupon flips over to show "Udhaar baaki: Vaibhav ki cookie". "Credits dijiye, dost se cookie aur dare lijiye. Apne rewards bhi bana sakte hain."
 
 The tutorial plays once per player, remembered by a tutorial\_done flag on the user. Animations use Framer Motion, and the tutorial pictures can be Lottie animation files.
 

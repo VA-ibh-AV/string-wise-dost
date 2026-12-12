@@ -6,6 +6,7 @@ import (
 	"slices"
 
 	"dost/internal/credits"
+	"dost/internal/streaks"
 )
 
 // Games lists the slug of every game. Guides are tracked per slug.
@@ -112,9 +113,10 @@ func (s *Server) handleSeen(w http.ResponseWriter, r *http.Request) {
 }
 
 type friend struct {
-	ID     int64  `json:"id"`
-	Name   string `json:"name"`
-	Avatar string `json:"avatar"`
+	ID     int64          `json:"id"`
+	Name   string         `json:"name"`
+	Avatar string         `json:"avatar"`
+	Streak streaks.Status `json:"streak"`
 }
 
 func (s *Server) handleFriends(w http.ResponseWriter, r *http.Request) {
@@ -142,6 +144,13 @@ func (s *Server) handleFriends(w http.ResponseWriter, r *http.Request) {
 	if err := rows.Err(); err != nil {
 		serverError(w, err)
 		return
+	}
+	rows.Close()
+	for i := range friends {
+		if friends[i].Streak, err = streaks.For(r.Context(), s.DB, u.ID, friends[i].ID, s.now()); err != nil {
+			serverError(w, err)
+			return
+		}
 	}
 	writeJSON(w, http.StatusOK, map[string]any{"friends": friends})
 }

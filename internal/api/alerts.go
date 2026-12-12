@@ -46,7 +46,7 @@ func (s *Server) alertYourTurn(ctx context.Context, challengeID, to int64) {
 	a := notifier.Alert{
 		Kind:    notifier.TypeYourTurn,
 		Title:   fmt.Sprintf("%s sent %s", other.Name, name),
-		Body:    "Teri baari, dost! 24 hours to answer.",
+		Body:    "Aapki baari, dost! 24 hours to answer.",
 		URL:     challengeURL(c.ID),
 		Tag:     challengeTag(c.ID),
 		Actions: []notifier.Action{{Action: "open", Title: "Play now"}, {Action: "later", Title: "Later"}},
@@ -58,11 +58,11 @@ func (s *Server) alertYourTurn(ctx context.Context, challengeID, to int64) {
 		if b.Moves > 1 {
 			a.Title = fmt.Sprintf("%s made a move in %s", other.Name, name)
 		}
-		a.Body = "Teri baari, dost! Your move."
+		a.Body = "Aapki baari, dost! Your move."
 	case "scribble":
 		var cl games.Clue
 		_ = json.Unmarshal([]byte(c.Payload), &cl)
-		a.Body = "Guess the drawing. Teri baari, dost!"
+		a.Body = "Guess the drawing. Aapki baari, dost!"
 		a.Image = fmt.Sprintf("/api/drawings/%d", cl.DrawingID)
 	case "would_you_rather":
 		// Two choices fit the two buttons: answer from the alert.

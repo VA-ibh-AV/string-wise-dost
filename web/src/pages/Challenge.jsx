@@ -3,7 +3,7 @@ import { useNavigate, useParams } from 'react-router-dom'
 import { api } from '../api.js'
 import { errorLine, lines } from '../voice.js'
 import { gameBySlug } from '../games.jsx'
-import { timeLeft, plusCredits } from '../format.js'
+import { timeLeft, plusCredits, rematchURL } from '../format.js'
 import { useAuth } from '../App.jsx'
 import { useData } from '../data.jsx'
 import { Avatar, Button, Confetti, DostLine, EmptyState, GuideSheet, PopIn, Shake, feedback, flyCoins } from '../kit/index.js'
@@ -347,6 +347,13 @@ function Result({ ch, justPlayed }) {
 
       {ch.moment && <DostLine moment={ch.moment} />}
 
+      {justPlayed && ch.streak?.today && ch.streak.days >= 2 && (
+        <PopIn className="streak-banner">
+          🔥 {ch.streak.days} din ki streak!
+          {ch.streak.days % 7 === 0 && <span> +10 credits each</span>}
+        </PopIn>
+      )}
+
       {ch.credits && (
         <section className="credit-tiles" ref={tilesRef}>
           <div className="credit-tile me">
@@ -362,8 +369,8 @@ function Result({ ch, justPlayed }) {
 
       <div className="result-actions">
         {friend && friend.id !== me.id && (
-          <Button block onClick={() => navigate(`/new/${ch.game}?friend=${friend.id}`)}>
-            Badla lo: send one back
+          <Button block onClick={() => navigate(rematchURL(ch.game, friend.id, ch.pack_id))}>
+            {expired ? 'Phir se bhejiye' : tie ? 'Phir se khelein?' : won ? 'Ek aur ho jaaye?' : 'Badla lijiye: send one back'}
           </Button>
         )}
         <button type="button" className="btn btn-link btn-block" onClick={() => navigate('/inbox')}>

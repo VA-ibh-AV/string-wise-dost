@@ -112,6 +112,7 @@ export default function Rewards() {
           <label className="friend-switch">
             <Avatar person={friend} size="xs" />
             With {friend.name}
+            {friend.streak?.days > 0 && <span aria-label={`${friend.streak.days} day streak`}>· 🔥 {friend.streak.days}</span>}
             <ChevronDownIcon />
             <select value={friend.id} aria-label="Pick a dost" onChange={(e) => pickFriend(Number(e.target.value))}>
               {friends.map((f) => (

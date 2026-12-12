@@ -244,7 +244,7 @@ function DeckPicker({ game, friendId, pack, onPick }) {
 function InviteShare({ url, game }) {
   const navigate = useNavigate();
   const [copied, setCopied] = useState(false);
-  const text = `Chal, ek game ho jaaye! I sent you ${game.name} on Dost:`;
+  const text = `Chaliye, ek game ho jaaye! I sent you ${game.name} on Dost:`;
 
   async function share() {
     if (navigator.share) {

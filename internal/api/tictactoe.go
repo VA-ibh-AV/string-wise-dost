@@ -9,6 +9,7 @@ import (
 	"dost/internal/content"
 	"dost/internal/credits"
 	"dost/internal/games"
+	"dost/internal/streaks"
 )
 
 type moveReq struct {
@@ -83,6 +84,10 @@ func (s *Server) handleMove(w http.ResponseWriter, r *http.Request) {
 	other := c.From.ID
 	if isSender {
 		other = c.To.ID
+	}
+	if _, err := streaks.Played(ctx, tx, u.ID, other, now); err != nil {
+		serverError(w, err)
+		return
 	}
 	var momentID int64
 	if !done {

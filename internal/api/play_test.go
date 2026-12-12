@@ -3,6 +3,7 @@ package api
 import (
 	"fmt"
 	"net/http"
+	"strings"
 	"testing"
 	"time"
 )
@@ -88,7 +89,7 @@ func TestTwoTruthsFooled(t *testing.T) {
 		t.Fatalf("result credits: %v", cr)
 	}
 	m := res["moment"].(map[string]any)
-	if m["line"] != "Dost dost na raha..." || m["said_by"].(map[string]any)["name"] != "Rohan" {
+	if m["kind"] != "friend_fooled_you" || m["line"] == "" || m["said_by"].(map[string]any)["name"] != "Rohan" {
 		t.Fatalf("moment: %v", m)
 	}
 	if m["caption"] != "Vaibhav fooled you in Two Truths and a Lie" {
@@ -133,7 +134,7 @@ func TestTwoTruthsCaught(t *testing.T) {
 	if c := e.credits(r); c != 2+5+10 {
 		t.Fatalf("responder credits: %d", c)
 	}
-	if m := res["moment"].(map[string]any); m["line"] != "Kaali zubaan hai tumhari!" {
+	if m := res["moment"].(map[string]any); m["kind"] != "caught_lie" || m["line"] == "" {
 		t.Fatalf("moment: %v", m)
 	}
 }
@@ -170,7 +171,7 @@ func TestChallengeRules(t *testing.T) {
 	if ch["status"] != "expired" {
 		t.Fatalf("status after expiry: %v", ch["status"])
 	}
-	if m := ch["moment"].(map[string]any); m["line"] != "Naraz hoon main." {
+	if m := ch["moment"].(map[string]any); m["kind"] != "expired" || m["line"] == "" {
 		t.Fatalf("expired moment: %v", m)
 	}
 }
@@ -242,7 +243,7 @@ func TestCoupons(t *testing.T) {
 		t.Fatalf("vaibhav i_owe: %v", cs)
 	}
 	_, feed := e.do(v, "GET", "/api/feed", nil)
-	if l := feed["moments"].([]any)[0].(map[string]any)["line"]; l != "Udhaar baaki hai, dost: Rohan ki cookie!" {
+	if l := feed["moments"].([]any)[0].(map[string]any)["line"]; !strings.Contains(l.(string), "Rohan ki cookie") {
 		t.Fatalf("coupon line: %v", l)
 	}
 	cid := int64(owe[0].(map[string]any)["id"].(float64))

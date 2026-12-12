@@ -13,6 +13,7 @@ import (
 	"dost/internal/content"
 	"dost/internal/credits"
 	"dost/internal/games"
+	"dost/internal/streaks"
 )
 
 type createChallengeReq struct {
@@ -145,6 +146,12 @@ func (s *Server) handleCreateChallenge(w http.ResponseWriter, r *http.Request) {
 		serverError(w, err)
 		return
 	}
+	if !req.Invite {
+		if _, err := streaks.Played(ctx, tx, u.ID, req.FriendID, now); err != nil {
+			serverError(w, err)
+			return
+		}
+	}
 	if err := tx.Commit(); err != nil {
 		serverError(w, err)
 		return
@@ -178,13 +185,15 @@ type challengeRow struct {
 	ExpiresAt  sql.NullInt64
 	FinishedAt sql.NullInt64
 	InviteCode sql.NullString
+	PackID     sql.NullInt64 // theme pack the prompt came from, if any
 }
 
 const challengeSelect = `
 	SELECT c.id, c.game, c.from_user, fu.name, fu.avatar,
 	       c.to_user, COALESCE(tu.name, ''), COALESCE(tu.avatar, ''),
 	       c.turn_user, c.payload, c.answer, c.response, c.status,
-	       c.created_at, c.expires_at, c.finished_at, c.invite_code
+	       c.created_at, c.expires_at, c.finished_at, c.invite_code,
+	       (SELECT p.pack_id FROM prompts p WHERE p.id = json_extract(c.payload, '$.prompt_id'))
 	FROM challenges c
 	JOIN users fu ON fu.id = c.from_user
 	LEFT JOIN users tu ON tu.id = c.to_user `
@@ -198,7 +207,7 @@ func scanChallenge(sc interface{ Scan(...any) error }) (challengeRow, error) {
 	)
 	err := sc.Scan(&c.ID, &c.Game, &c.From.ID, &c.From.Name, &c.From.Avatar,
 		&toID, &toName, &toAv, &c.TurnUser, &c.Payload, &c.Answer, &c.Response, &c.Status,
-		&c.CreatedAt, &c.ExpiresAt, &c.FinishedAt, &c.InviteCode)
+		&c.CreatedAt, &c.ExpiresAt, &c.FinishedAt, &c.InviteCode, &c.PackID)
 	if toID.Valid {
 		c.To = &person{ID: toID.Int64, Name: toName, Avatar: toAv}
 	}
@@ -219,6 +228,7 @@ type summary struct {
 	CreatedAt  int64   `json:"created_at"`
 	ExpiresAt  *int64  `json:"expires_at"`
 	FinishedAt *int64  `json:"finished_at"`
+	PackID     *int64  `json:"pack_id,omitempty"` // for a rematch with the same deck
 }
 
 func ptr(n sql.NullInt64) *int64 {
@@ -254,7 +264,7 @@ func (c challengeRow) summary(viewer int64) summary {
 		ID: c.ID, Game: c.Game, Status: c.Status, Mine: c.From.ID == viewer,
 		YourTurn:  c.Status == "waiting" && c.TurnUser.Valid && c.TurnUser.Int64 == viewer,
 		CreatedAt: c.CreatedAt, ExpiresAt: ptr(c.ExpiresAt), FinishedAt: ptr(c.FinishedAt),
-		Result: c.result(viewer),
+		Result: c.result(viewer), PackID: ptr(c.PackID),
 	}
 	if c.Game == "tic_tac_toe" {
 		var b games.Board
@@ -359,7 +369,7 @@ func (s *Server) challengeView(ctx context.Context, c challengeRow, viewer int64
 		"id": c.ID, "game": c.Game, "status": c.Status, "mine": sm.Mine,
 		"from": c.From, "to": c.To, "friend": sm.Friend, "your_turn": sm.YourTurn,
 		"created_at": c.CreatedAt, "expires_at": sm.ExpiresAt, "finished_at": sm.FinishedAt,
-		"payload": json.RawMessage(c.Payload),
+		"payload": json.RawMessage(c.Payload), "pack_id": ptr(c.PackID),
 	}
 	if sm.Mine || c.Status != "waiting" {
 		v["answer"] = json.RawMessage(c.Answer)
@@ -385,6 +395,13 @@ func (s *Server) challengeView(ctx context.Context, c challengeRow, viewer int64
 			}
 		}
 		v["credits"] = map[string]int64{"me": mine, "friend": friendCredits}
+	}
+	if sm.Friend != nil {
+		st, err := streaks.For(ctx, s.DB, viewer, sm.Friend.ID, s.now())
+		if err != nil {
+			return nil, err
+		}
+		v["streak"] = st
 	}
 	if c.Status != "waiting" {
 		ms, err := loadMoments(ctx, s.DB, viewer, `AND m.challenge_id = ? ORDER BY m.id DESC LIMIT 1`, c.ID)
@@ -498,6 +515,10 @@ func (s *Server) handleRespond(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if err := credits.ForPlay(ctx, tx, u.ID, credits.ReasonAnswer, c.ID, now); err != nil {
+		serverError(w, err)
+		return
+	}
+	if _, err := streaks.Played(ctx, tx, u.ID, c.From.ID, now); err != nil {
 		serverError(w, err)
 		return
 	}

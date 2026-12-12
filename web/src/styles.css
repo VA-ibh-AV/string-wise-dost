@@ -2275,3 +2275,65 @@ textarea.input {
     animation: none;
   }
 }
+
+/* ---- streaks and rematch ---- */
+.streak-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.streak-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 40px;
+  padding: 6px 14px;
+  border-radius: 999px;
+  background: var(--peach, #ffe1c7);
+  color: var(--text);
+  font-size: 14px;
+}
+.streak-chip:hover {
+  color: var(--text);
+}
+.streak-chip strong {
+  font: 800 18px/1 var(--font-head);
+}
+.streak-chip.at-risk {
+  background: var(--surface);
+  border: 1.5px dashed #f0a35e;
+}
+.streak-banner {
+  align-self: center;
+  padding: 10px 18px;
+  border-radius: 999px;
+  background: var(--peach, #ffe1c7);
+  font: 800 18px var(--font-head);
+  color: var(--text);
+  text-align: center;
+}
+.streak-banner span {
+  font: 600 14px var(--font-body);
+}
+.row-with-action {
+  position: relative;
+}
+.rematch-space {
+  visibility: hidden;
+  min-width: 82px;
+}
+.rematch-pill {
+  position: absolute;
+  right: 14px;
+  top: 50%;
+  transform: translateY(-50%);
+}
+.drawing-gone {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  aspect-ratio: 1;
+  background: var(--surface);
+  color: var(--text-3);
+  font-size: 14px;
+}

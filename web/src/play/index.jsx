@@ -511,7 +511,10 @@ function EmojiMake({ game, friendId, pack, onChange }) {
 }
 
 function DrawingImg({ id, alt }) {
-  return <img className="drawing-img" src={`/api/drawings/${id}`} alt={alt} />
+  // Drawings of games older than 30 days are cleared by a weekly job.
+  const [gone, setGone] = useState(false)
+  if (gone) return <div className="drawing-img drawing-gone">Drawing cleared after 30 days</div>
+  return <img className="drawing-img" src={`/api/drawings/${id}`} alt={alt} onError={() => setGone(true)} />
 }
 
 function clueGame({ Make, Clue, answerTitle, pickNote, failSub }) {

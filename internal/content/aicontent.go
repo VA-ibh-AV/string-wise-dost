@@ -32,11 +32,17 @@ var Specs = []Spec{
 		Ask:     "words or short phrases (1 to 3 words) that are easy to draw as a simple doodle in under a minute: everyday objects, food, animals, places and things from Indian life",
 		Example: `"Cup of chai", "Auto rickshaw", "Kite"`},
 	{Game: "emoji_guess", Group: "movie", Options: 0, MinLen: 2, MaxLen: 40,
-		Ask:     "well-known Bollywood movie titles that most young Indians would recognise, from any decade, written in their common English spelling",
-		Example: `"Sholay", "3 Idiots", "Zindagi Na Milegi Dobara"`},
+		Ask:     "the most popular, blockbuster Bollywood movie titles of all time that almost every Indian would recognise (any decade; no small or little-known films), written in their common English spelling",
+		Example: `"Sholay", "3 Idiots", "Dilwale Dulhania Le Jayenge"`},
+	{Game: "emoji_guess", Group: "english_movie", Options: 0, MinLen: 2, MaxLen: 40,
+		Ask:     "the most popular, blockbuster Hollywood movie titles of all time that young people in India would recognise (any decade; no small or little-known films)",
+		Example: `"Titanic", "Avengers: Endgame", "The Lion King"`},
 	{Game: "emoji_guess", Group: "song", Options: 0, MinLen: 2, MaxLen: 40,
-		Ask:     "famous Bollywood song titles that most young Indians would recognise, written in their common English spelling",
-		Example: `"Chaiyya Chaiyya", "Kajra Re", "Desi Girl"`},
+		Ask:     "hit Bollywood song titles released in 2016 or later (no older classics like Tum Hi Ho, Chikni Chameli or Badtameez Dil) that most young Indians would recognise, written in their common English spelling",
+		Example: `"Kesariya", "Kala Chashma", "Tauba Tauba"`},
+	{Game: "emoji_guess", Group: "english_song", Options: 0, MinLen: 2, MaxLen: 40,
+		Ask:     "hit English (Hollywood and international pop) song titles released in 2016 or later that young people in India would recognise",
+		Example: `"Shape of You", "Blinding Lights", "Espresso"`},
 	{Game: "would_you_rather", Options: 2, MinLen: 8, MaxLen: 80,
 		Ask:     `fun "would you rather" questions for two friends in India, each with exactly 2 short choices. Mix topics: food, travel, Bollywood, cricket, money, family, daily life and only a few about the office`,
 		Example: `{"text": "Chai or coffee for the rest of your life?", "options": ["Chai", "Coffee"]}`},
@@ -65,8 +71,9 @@ type Item struct {
 	Options []string `json:"options,omitempty"`
 }
 
-const houseRules = `Rules: keep everything office-safe and friendly. No sex, drugs, violence, politics, religion, caste, slurs, insults about any group, or real private people. ` +
-	`Use simple English; Hindi words in Roman script are fine. Do not number the items. Every item must be different.`
+const houseRules = `Rules: keep everything office-safe, friendly and respectful. No sex, drugs, violence, politics, religion, caste, slurs, insults about any group, or real private people. ` +
+	`Use simple English; Hindi words in Roman script are fine, always in the polite "aap" form (aap, aapka, aapki, kijiye, lijiye). ` +
+	`Never use tu, tum, tera, teri, tere, tumhara, tujhe or crude slang. Teasing is fine only if it stays kind. Do not number the items. Every item must be different.`
 
 func itemSchema(options int) map[string]any {
 	item := map[string]any{
@@ -126,6 +133,27 @@ var blocked = map[string]bool{
 	"hindu": true, "muslim": true, "caste": true, "modi": true, "bjp": true, "congress": true, "pakistan": true,
 }
 
+// impolite are words that make a line rude or too informal: the tu/tum
+// forms and crude slang. They are checked in dost lines and in written
+// questions, but not in movie or song titles ("Tum Hi Ho" is a title).
+var impolite = map[string]bool{
+	"tu": true, "tum": true, "tera": true, "teri": true, "tere": true, "tujhe": true, "tujhse": true, "tujh": true,
+	"tumhara": true, "tumhari": true, "tumhare": true, "tumne": true, "tumhe": true, "tumhein": true, "tumko": true,
+	"abe": true, "oye": true, "saale": true, "pagal": true, "ullu": true, "bewakoof": true, "gadha": true, "gadhe": true,
+	"fuddu": true, "chomu": true, "beizzati": true, "andha": true, "andhe": true, "bawasir": true, "kamina": true,
+	"kamine": true, "nalayak": true, "maarna": true, "marunga": true, "marungi": true, "dhar": true, "phek": true,
+	"chup": true, "bakwas": true, "idiot": true, "stupid": true, "dumb": true, "loser": true, "shut": true,
+}
+
+func isImpolite(s string) bool {
+	for _, w := range nonWord.Split(strings.ToLower(s), -1) {
+		if impolite[w] {
+			return true
+		}
+	}
+	return false
+}
+
 var nonWord = regexp.MustCompile(`[^\p{L}\p{N}]+`)
 
 // Norm folds text for duplicate checks: lower case, letters and digits only.
@@ -171,6 +199,10 @@ func CheckItems(s Spec, items []Item, seen map[string]bool) []Item {
 		if s.Game == "scribble" && strings.ContainsAny(it.Text, "0123456789") {
 			continue
 		}
+		written := s.Options > 0 // questions, not titles or words
+		if written && isImpolite(it.Text) {
+			continue
+		}
 		if len(it.Options) != s.Options {
 			continue
 		}
@@ -180,7 +212,7 @@ func CheckItems(s Spec, items []Item, seen map[string]bool) []Item {
 			o = cleanText(o)
 			it.Options[i] = o
 			k := Norm(o)
-			if o == "" || len([]rune(o)) > MaxOption || opts[k] || isBlocked(o) || !printable(o) {
+			if o == "" || len([]rune(o)) > MaxOption || opts[k] || isBlocked(o) || !printable(o) || isImpolite(o) {
 				ok = false
 				break
 			}
@@ -421,6 +453,7 @@ func markPack(ctx context.Context, q Querier, packID int64, status string, now t
 var LineMoments = []string{
 	KindCaughtLie, KindFooledYou, KindExpired, KindCouponOwed, KindCouponDone, KindDareRequest, KindDareSkipped,
 	KindRightAnswer, KindWrongAnswer, KindH2HLoss, KindTie, KindRejected, KindDrawingFail, KindNudge,
+	KindStreak, KindStreakEnd,
 }
 
 // MaxLine is the longest dost line.
@@ -458,12 +491,12 @@ func FreshLines(ctx context.Context, q Querier3, gen ai.Generator, now time.Time
 	ex := map[string]*example{}
 	var b strings.Builder
 	b.WriteString("You write short dost lines for Dost, a playful game app for two office friends in India. ")
-	b.WriteString("A dost line is what a cheeky best friend would say at a game moment: desi Hinglish in Roman script, playful, warm, office-safe, ")
+	b.WriteString("A dost line is what a warm, cheeky best friend would say at a game moment: desi Hinglish in Roman script, playful, kind, office-safe, ")
 	fmt.Fprintf(&b, "at most %d characters. Bollywood dialogue twists are welcome. ", MaxLine)
 	fmt.Fprintf(&b, "Write %d new lines for each moment below, in the same style as its current lines but not copies. ", LinesPerMoment)
 	b.WriteString("Only use a {blank} if that moment's current lines use it.\n" + houseRules + "\n\nMoments and their current lines:\n")
 	for _, m := range LineMoments {
-		lines, err := strings1(ctx, q, `SELECT text FROM voice_lines WHERE moment = ? ORDER BY status = 'live' DESC, laughs - mehs DESC LIMIT 8`, m)
+		lines, err := strings1(ctx, q, `SELECT text FROM voice_lines WHERE moment = ? AND status = 'live' ORDER BY laughs - mehs DESC LIMIT 8`, m)
 		if err != nil {
 			return 0, err
 		}
@@ -506,7 +539,7 @@ func FreshLines(ctx context.Context, q Querier3, gen ai.Generator, now time.Time
 		e := ex[l.Moment]
 		text := cleanText(l.Text)
 		if e == nil || saved[l.Moment] >= LinesPerMoment || text == "" || len([]rune(text)) > MaxLine ||
-			e.seen[Norm(text)] || isBlocked(text) || !printable(text) || strings.ContainsAny(text, "\n\t") {
+			e.seen[Norm(text)] || isBlocked(text) || isImpolite(text) || !printable(text) || strings.ContainsAny(text, "\n\t") {
 			continue
 		}
 		ok := true

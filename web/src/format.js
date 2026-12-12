@@ -65,4 +65,9 @@ export const REASONS = {
   skip_dare: 'Skipped a dare',
   win: 'Won a game',
   tie: 'Tied a game',
+  streak: '7-day streak bonus',
 }
+
+// rematchURL starts the same game with the same dost (and the same
+// theme pack deck, if it used one).
+export const rematchURL = (game, friendId, packId) => `/new/${game}?friend=${friendId}${packId ? `&pack=${packId}` : ''}`

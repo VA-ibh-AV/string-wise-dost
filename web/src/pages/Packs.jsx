@@ -271,7 +271,7 @@ export function PackPage() {
             Cooking “{pack.theme}”
           </h1>
           <p className="muted" style={{ textAlign: 'center', margin: 0 }}>
-            {lines.packCooking || 'Masala daal rahe hain, ek chai pi le tab tak.'}
+            {lines.packCooking}
           </p>
           <p className="muted small" style={{ textAlign: 'center' }}>
             Takes about a minute. You can leave this screen.

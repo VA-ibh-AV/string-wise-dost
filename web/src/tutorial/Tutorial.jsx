@@ -169,27 +169,27 @@ function Rewards({ friend }) {
 const SCREENS = [
   {
     Art: Welcome,
-    line: "Hello dost, bored? Chal, boredom ka ilaaj karte hain.",
+    line: "Hello dost, bored? Chaliye, boredom ka ilaaj karte hain.",
   },
   {
     Art: Challenges,
-    line: "Tu apni chaal chal, dost free hoke jawab dega.",
+    line: "Aap apni chaal chaliye, dost free hokar jawab denge.",
     sub: "Every game is turn-based. Your dost has 24 hours to reply.",
   },
-  { Art: Games, line: "Saat games hain, jo mann kare khel." },
+  { Art: Games, line: "Saat games hain, jo mann kare kheliye." },
   {
     Art: Packs,
-    line: "Apna theme do, Dost 30 naye words bana dega. Dost approve kare, deck ready!",
+    line: "Apna theme dijiye, Dost 30 naye words banayega. Dost approve karein, aur deck ready!",
     sub: "Theme packs for Scribble, Emoji Guess, Would You Rather and Know Me. 2 packs a day.",
   },
   {
     Art: Credits,
-    line: "Khelo, jeeto, credits kamao.",
+    line: "Kheliye, jeetiye, credits kamaiye.",
     sub: "Send, answer and win to earn credits.",
   },
   {
     Art: Rewards,
-    line: "Credits do, dost se cookie aur dare lo. Apne rewards bhi bana sakte ho.",
+    line: "Credits dijiye, dost se cookie aur dare lijiye. Apne rewards bhi bana sakte hain.",
   },
 ];
 
@@ -277,7 +277,7 @@ export default function Tutorial({ onDone }) {
           ))}
         </div>
         <Button block onClick={() => go(step + 1)}>
-          {last ? "Chal, shuru karte hain!" : "Next"}
+          {last ? "Chaliye, shuru karte hain!" : "Next"}
         </Button>
       </div>
     </div>

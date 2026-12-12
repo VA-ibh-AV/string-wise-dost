@@ -3,7 +3,7 @@ import { Link, useSearchParams } from 'react-router-dom'
 import { useData } from '../data.jsx'
 import { lines } from '../voice.js'
 import { gameBySlug } from '../games.jsx'
-import { ago, timeLeft } from '../format.js'
+import { ago, rematchURL, timeLeft } from '../format.js'
 import { EmptyState, Sheet } from '../kit/index.js'
 import { InfoIcon, PacksIcon } from '../components/Icons.jsx'
 import AllowAlerts from '../components/AllowAlerts.jsx'
@@ -124,7 +124,8 @@ function InboxRow({ item }) {
       if (item.your_turn) action = 'Move'
     }
   }
-  return (
+  const rematch = item.status !== 'waiting' && item.friend
+  const row = (
     <Link to={`/c/${item.id}`} className="list-row">
       <span className="game-tile" style={{ background: game?.color }}>
         {game && <game.Icon />}
@@ -133,7 +134,17 @@ function InboxRow({ item }) {
         <span className="row-title block">{title}</span>
         <span className="row-sub block">{sub}</span>
       </span>
-      <span className={`action-pill${quiet ? ' quiet' : ''}`}>{action}</span>
+      {rematch ? <span className="action-pill rematch-space" aria-hidden="true" /> : <span className={`action-pill${quiet ? ' quiet' : ''}`}>{action}</span>}
     </Link>
+  )
+  if (!rematch) return row
+  // Finished games get a Rematch button next to the row.
+  return (
+    <div className="row-with-action">
+      {row}
+      <Link to={rematchURL(item.game, item.friend.id, item.pack_id)} className="action-pill rematch-pill">
+        Rematch
+      </Link>
+    </div>
   )
 }

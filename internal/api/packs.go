@@ -361,7 +361,7 @@ func (s *Server) answerPack(w http.ResponseWriter, r *http.Request, approve bool
 		}
 	}
 	title := fmt.Sprintf("%s approved your %s pack", u.Name, p.Theme)
-	body := "It's a new deck in " + games.Names[p.Game] + ". Chal, ek game ho jaaye!"
+	body := "It's a new deck in " + games.Names[p.Game] + ". Chaliye, ek game ho jaaye!"
 	if !approve {
 		title, body = fmt.Sprintf("%s rejected your %s pack", u.Name, p.Theme), "Try another theme."
 	}

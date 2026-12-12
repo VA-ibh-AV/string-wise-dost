@@ -72,6 +72,22 @@ func main() {
 		return
 	}
 
+	if len(os.Args) > 1 && os.Args[1] == "cleanup" {
+		// Deletes old Scribble drawings now (the weekly job does it too).
+		database, err := db.Open(dbPath)
+		if err == nil {
+			var n int
+			n, err = jobs.CleanDrawings(context.Background(), database, env("DOST_DRAWINGS", filepath.Join(filepath.Dir(dbPath), "drawings")), time.Now())
+			database.Close()
+			fmt.Printf("deleted %d old drawings\n", n)
+		}
+		if err != nil {
+			fmt.Fprintln(os.Stderr, "cleanup:", err)
+			os.Exit(1)
+		}
+		return
+	}
+
 	if len(os.Args) > 1 && (os.Args[1] == "refill" || os.Args[1] == "ai-test") {
 		if err := aiCommand(dbPath, os.Args[1]); err != nil {
 			fmt.Fprintln(os.Stderr, os.Args[1]+":", err)
@@ -137,7 +153,7 @@ func serve(dbPath string) error {
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
 
-	jobs.Start(ctx, database, notify, gen)
+	jobs.Start(ctx, database, notify, gen, srv.DrawingsDir)
 
 	errc := make(chan error, 1)
 	go func() {

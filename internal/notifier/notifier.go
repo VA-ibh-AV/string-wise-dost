@@ -24,12 +24,13 @@ const (
 	TypeDare     = "dare"      // a friend dared you
 	TypeApproval = "approval"  // a reward waiting for your answer
 	TypeCoupon   = "coupon"    // a friend redeemed a reward: you owe it
+	TypeStreak   = "streak"    // your streak breaks tonight
 	typeSummary  = "summary"
 	typeTest     = "test"
 )
 
 // Types lists the alert types players can turn on and off.
-var Types = []string{TypeYourTurn, TypeResult, TypeNudge, TypeDare, TypeApproval, TypeCoupon}
+var Types = []string{TypeYourTurn, TypeResult, TypeNudge, TypeDare, TypeApproval, TypeCoupon, TypeStreak}
 
 // MaxPerHour is how many alerts one player gets in an hour before the
 // rest wait for a summary. High enough for two friends playing back and
@@ -225,7 +226,7 @@ func (n *Notifier) Test(ctx context.Context, userID int64) (int, error) {
 	if err != nil || len(subs) == 0 {
 		return 0, err
 	}
-	a := Alert{Kind: typeTest, Title: "Dost", Body: "Alerts are on. Teri baari aayegi toh pata chalega!", URL: "/", Tag: "test"}
+	a := Alert{Kind: typeTest, Title: "Dost", Body: "Alerts are on. Aapki baari aayegi toh pata chal jaayega!", URL: "/", Tag: "test"}
 	return len(subs), n.send(ctx, userID, subs, a, n.now())
 }
 
