@@ -140,6 +140,8 @@ func caption(kind string, vars map[string]any, viewer int64) string {
 		return fmt.Sprintf("%s lost %s", who(vars, "loser", viewer), gameName)
 	case content.KindTie:
 		return fmt.Sprintf("%s and %s tied in %s", who(vars, "sender", viewer), lower(who(vars, "responder", viewer)), gameName)
+	case content.KindDrawingFail:
+		return fmt.Sprintf("%s couldn't guess %s drawing", who(vars, "responder", viewer), whose(vars, "sender", viewer))
 	case content.KindRejected:
 		return fmt.Sprintf("%s turned down %s reward: %s", who(vars, "rejecter", viewer), whose(vars, "asker", viewer), reward)
 	case content.KindDareSkipped:

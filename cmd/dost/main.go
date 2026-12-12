@@ -10,6 +10,7 @@
 //
 //	DOST_ADDR      listen address        (default 127.0.0.1:8095)
 //	DOST_DB        SQLite file path      (default ./data/dost.db)
+//	DOST_DRAWINGS  Scribble drawings dir (default "drawings" next to the DB)
 //	DOST_BASE_URL  public site address   (default https://dost.string-wise.com)
 //	DOST_DEV       "1" for local http dev: session cookie is not Secure
 package main
@@ -74,6 +75,7 @@ func serve(dbPath string) error {
 		DB:           database,
 		BaseURL:      env("DOST_BASE_URL", "https://dost.string-wise.com"),
 		SecureCookie: os.Getenv("DOST_DEV") != "1",
+		DrawingsDir:  env("DOST_DRAWINGS", filepath.Join(filepath.Dir(dbPath), "drawings")),
 	}
 
 	mux := http.NewServeMux()

@@ -91,7 +91,7 @@ function InboxRow({ item }) {
     action = 'Play'
     quiet = false
   } else if (item.status === 'waiting') {
-    sub = friend ? `To ${friend} · ${timeLeft(item.expires_at)}` : 'Invite sent · waiting for your dost to join'
+    sub = item.friend && item.mine === false ? `With ${friend} · ${timeLeft(item.expires_at)}` : friend ? `To ${friend} · ${timeLeft(item.expires_at)}` : 'Invite sent · waiting for your dost to join'
     action = 'Waiting'
   } else if (item.status === 'expired') {
     sub = `With ${friend} · expired`
@@ -99,13 +99,21 @@ function InboxRow({ item }) {
     const how = { won: 'you won', lost: 'you lost', tie: 'tie' }[item.result] || 'done'
     sub = `With ${friend} · ${how} · ${ago(item.finished_at)}`
   }
+  let title = game?.name
+  if (item.game === 'tic_tac_toe' && item.moves && item.friend) {
+    title = `${game.name} · move ${item.status === 'waiting' ? item.moves + 1 : item.moves}`
+    if (item.status === 'waiting') {
+      sub = `With ${friend} · ${item.your_turn ? `your ${item.mine ? 'X' : 'O'}` : 'their move'}`
+      if (item.your_turn) action = 'Move'
+    }
+  }
   return (
     <Link to={`/c/${item.id}`} className="list-row">
       <span className="game-tile" style={{ background: game?.color }}>
         {game && <game.Icon />}
       </span>
       <span className="grow">
-        <span className="row-title block">{game?.name}</span>
+        <span className="row-title block">{title}</span>
         <span className="row-sub block">{sub}</span>
       </span>
       <span className={`action-pill${quiet ? ' quiet' : ''}`}>{action}</span>

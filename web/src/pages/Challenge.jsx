@@ -10,6 +10,7 @@ import { Avatar, Button, Confetti, DostLine, EmptyState, GuideSheet, PopIn, Shak
 import { FlowHeader } from '../components/Layout.jsx'
 import { ClockFace, HappyFace, SadFace } from '../components/Icons.jsx'
 import { PLAY } from '../play/index.jsx'
+import Board from '../play/Board.jsx'
 
 // One challenge: the answer screen on your turn, a waiting screen for
 // one you sent, and the result once it is over.
@@ -49,6 +50,17 @@ export default function Challenge() {
   }
   if (!ch) return <main className="page" aria-busy="true" />
 
+  if (ch.status === 'waiting' && ch.your_turn && PLAY[ch.game]?.multiTurn) {
+    return (
+      <TttPlay
+        ch={ch}
+        onDone={(res) => {
+          setJustPlayed(res.status !== 'waiting')
+          setCh(res)
+        }}
+      />
+    )
+  }
   if (ch.status === 'waiting' && ch.your_turn) {
     return (
       <Answer
@@ -110,6 +122,7 @@ function Answer({ ch, onDone }) {
         )}
       </div>
       {play.question && <p className="question-card h-question">{play.question(ch.payload)}</p>}
+      {play.Clue && <play.Clue ch={ch} />}
       {play.AnswerInput ? (
         <play.AnswerInput pick={pick} onPick={setPick} />
       ) : (
@@ -147,7 +160,67 @@ function Answer({ ch, onDone }) {
   )
 }
 
-// ---- waiting (you sent it) ----
+// ---- Tic-tac-toe: your move ----
+
+function TttPlay({ ch, onDone }) {
+  const navigate = useNavigate()
+  const { refresh } = useData()
+  const game = gameBySlug[ch.game]
+  const [cell, setCell] = useState(null)
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState('')
+  const [guide, setGuide] = useState(null)
+  const mark = ch.mine ? 'X' : 'O'
+
+  async function lockIn() {
+    setBusy(true)
+    setError('')
+    try {
+      const res = await api.move(ch.id, cell)
+      feedback('tap')
+      refresh()
+      onDone(res)
+    } catch (err) {
+      setError(errorLine(err))
+      feedback('error')
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  return (
+    <main className="page">
+      <FlowHeader title={game.name} onBack={() => navigate(-1)} onInfo={() => setGuide(game)} infoLabel={`How to play ${game.name}`} />
+      <div className="to-pill">
+        <Avatar person={ch.friend} size="sm" />
+        <span className="grow">
+          With <strong>{ch.friend.name}</strong> · you are {mark}
+        </span>
+        <span className="small muted">{timeLeft(ch.expires_at)}</span>
+      </div>
+      <div>
+        <h1 className="h-flow">{lines.yourTurn}</h1>
+        <p className="muted small" style={{ marginTop: 4, fontSize: 14 }}>
+          Move {ch.payload.moves + 1}. Tap a free square.
+        </p>
+      </div>
+      <Board cells={ch.payload.cells} onPick={setCell} pending={cell} mark={mark} />
+      {error && (
+        <p className="form-error" role="alert">
+          {error}
+        </p>
+      )}
+      <div className="sticky-cta">
+        <Button block disabled={cell === null || busy} onClick={lockIn}>
+          {busy ? 'Sending…' : 'Lock it in'}
+        </Button>
+      </div>
+      <GuideSheet game={guide} onClose={() => setGuide(null)} />
+    </main>
+  )
+}
+
+// ---- waiting (on your dost) ----
 
 function Waiting({ ch }) {
   const navigate = useNavigate()
@@ -155,14 +228,14 @@ function Waiting({ ch }) {
   const [copied, setCopied] = useState(false)
   return (
     <main className="page">
-      <FlowHeader title={`${game.name}${ch.to ? ` · ${ch.to.name}` : ''}`} close onBack={() => navigate('/inbox?tab=waiting')} />
+      <FlowHeader title={`${game.name}${ch.friend ? ` · ${ch.friend.name}` : ''}`} close onBack={() => navigate('/inbox?tab=waiting')} />
       <section className="result-top">
         <div className="face neutral">
           <ClockFace />
         </div>
         <h1 className="h-result">{lines.waiting}</h1>
         <p className="muted" style={{ fontSize: 15 }}>
-          {ch.to ? `${ch.to.name} has ${timeLeft(ch.expires_at)}.` : 'Waiting for your dost to join from the invite link.'}
+          {ch.to ? `${ch.friend.name} has ${timeLeft(ch.expires_at)}.` : 'Waiting for your dost to join from the invite link.'}
         </p>
       </section>
       <PlayReveal ch={ch} />
@@ -281,7 +354,8 @@ function Result({ ch, justPlayed }) {
 
 // PlayReveal shows the game's own view of a challenge with its answer.
 function PlayReveal({ ch, pickLabel }) {
-  const Reveal = PLAY[ch.game]?.Reveal
-  if (!Reveal || ch.answer === undefined) return null
+  const play = PLAY[ch.game]
+  const Reveal = play?.Reveal
+  if (!Reveal || (ch.answer === undefined && !play.multiTurn)) return null
   return <Reveal ch={ch} pickLabel={pickLabel} />
 }

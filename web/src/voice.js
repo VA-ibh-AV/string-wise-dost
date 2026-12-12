@@ -22,6 +22,12 @@ export function errorLine(err) {
       const mins = Math.max(1, Math.ceil((err.data?.retry_after || 600) / 60))
       return `Too many wrong PINs. Try again in ${mins} min.`
     }
+    case 'drawing_too_big':
+      return 'That drawing is too big to send. Try fewer strokes.'
+    case 'bad_drawing':
+      return 'That drawing did not save. Try again?'
+    case 'not_your_turn':
+      return 'Not your turn yet, dost.'
     case 'bad_name':
       return 'Name needs 2 to 20 letters or numbers.'
     case 'bad_pin':
@@ -42,6 +48,12 @@ export function errorLine(err) {
       return 'Write the dare first (up to 140 characters).'
     case 'bad_cost':
       return 'Set a cost of at least 1 credit.'
+    case 'drawing_too_big':
+      return 'That drawing is too big to send. Try fewer strokes.'
+    case 'bad_drawing':
+      return 'That drawing did not save. Try again?'
+    case 'not_your_turn':
+      return 'Not your turn yet, dost.'
     case 'bad_name':
       return 'Give the reward a name (up to 30 characters).'
     case 'request_pending':

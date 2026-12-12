@@ -32,7 +32,7 @@ func newEnv(t *testing.T) *env {
 		t.Fatal(err)
 	}
 	e := &env{t: t, now: time.Date(2026, 12, 12, 10, 0, 0, 0, time.UTC)}
-	e.srv = &Server{DB: d, BaseURL: "https://dost.example", Now: func() time.Time { return e.now }}
+	e.srv = &Server{DB: d, BaseURL: "https://dost.example", DrawingsDir: t.TempDir(), Now: func() time.Time { return e.now }}
 	e.ts = httptest.NewServer(e.srv.Handler())
 	t.Cleanup(func() { e.ts.Close(); d.Close() })
 	return e

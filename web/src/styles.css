@@ -1592,3 +1592,138 @@ textarea.input {
   font-size: 12px;
   color: var(--text-2);
 }
+
+/* ---- Scribble and Emoji Guess ---- */
+.word-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.word-chip {
+  flex: 1 1 140px;
+  min-height: 64px;
+  padding: 12px 14px;
+  border-radius: 18px;
+  border: 2px solid transparent;
+  background: var(--surface);
+  box-shadow: 0 1px 0 var(--line);
+  font: 700 17px/1.2 var(--font-head);
+  color: var(--text);
+  cursor: pointer;
+}
+.word-chip.selected {
+  border-color: var(--violet);
+  background: var(--violet-soft);
+}
+.draw-canvas {
+  width: 100%;
+  max-width: 480px;
+  aspect-ratio: 1;
+  align-self: center;
+  border-radius: 18px;
+  background: #fff;
+  box-shadow: 0 1px 0 var(--line), 0 0 0 1px var(--line);
+  touch-action: none;
+  cursor: crosshair;
+}
+.draw-tools {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.swatch {
+  width: 32px;
+  height: 32px;
+  border-radius: 999px;
+  border: 3px solid var(--surface);
+  box-shadow: 0 0 0 1px var(--line-2);
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+.swatch.selected {
+  box-shadow: 0 0 0 3px var(--violet);
+}
+.swatch.brush {
+  background: var(--surface);
+}
+.swatch.brush span {
+  display: block;
+  border-radius: 999px;
+  background: var(--text);
+}
+.drawing-img {
+  width: 100%;
+  max-width: 420px;
+  aspect-ratio: 1;
+  align-self: center;
+  border-radius: 18px;
+  background: #fff;
+  box-shadow: 0 0 0 1px var(--line);
+}
+.emoji-input {
+  border: 0;
+  background: transparent;
+  font-size: 32px;
+  color: var(--text);
+  padding: 4px 0;
+  outline: none;
+  width: 100%;
+}
+.emoji-keys {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(44px, 1fr));
+  gap: 6px;
+}
+.emoji-key {
+  height: 44px;
+  border: 0;
+  border-radius: 12px;
+  background: var(--surface);
+  font-size: 22px;
+  cursor: pointer;
+}
+.emoji-clue {
+  margin: 0;
+  padding: 20px 16px;
+  border-radius: 18px;
+  background: var(--surface);
+  text-align: center;
+  font-size: 44px;
+  line-height: 1.3;
+  word-break: break-all;
+}
+
+/* ---- Tic-tac-toe ---- */
+.ttt-board {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+  width: 100%;
+  max-width: 360px;
+  align-self: center;
+  padding: 8px;
+  border-radius: 22px;
+  background: var(--game-ttt);
+}
+.ttt-cell {
+  aspect-ratio: 1;
+  border: 0;
+  border-radius: 14px;
+  background: var(--surface);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+.ttt-cell:disabled {
+  cursor: default;
+}
+.ttt-cell.pending {
+  box-shadow: inset 0 0 0 3px var(--violet);
+}
+.ttt-cell.win {
+  background: var(--marigold);
+}

@@ -5,6 +5,7 @@ import (
 	"database/sql"
 	"encoding/json"
 	"errors"
+	"math/rand/v2"
 	"net/http"
 	"strconv"
 	"time"
@@ -50,7 +51,7 @@ func (s *Server) handlePrompts(w http.ResponseWriter, r *http.Request) {
 	}
 	skipJSON, _ := json.Marshal(skip)
 	rows, err := s.DB.QueryContext(ctx, `
-		SELECT p.id, p.text, p.options FROM prompts p
+		SELECT p.id, p.text, COALESCE(p.options, '[]') FROM prompts p
 		LEFT JOIN prompt_seen ps ON ps.prompt_id = p.id AND ps.user_a = ? AND ps.user_b = ?
 		WHERE p.game = ? AND p.pack_id IS NULL
 		  AND CAST(p.id AS TEXT) NOT IN (SELECT value FROM json_each(?))
@@ -84,31 +85,90 @@ func (s *Server) handlePrompts(w http.ResponseWriter, r *http.Request) {
 // resolvePrompt fills in a question from the deck when the payload names
 // a prompt_id, so the sender cannot change a deck question's text. A
 // payload without prompt_id (a question the player wrote) passes as is.
-func resolvePrompt(ctx context.Context, q querier, game string, payload json.RawMessage) (int64, json.RawMessage, error) {
+// For Scribble and Emoji Guess it also picks the 3 wrong options and
+// returns the hidden answer (the real option's index) to use instead of
+// the sender's.
+func resolvePrompt(ctx context.Context, q querier2, game string, payload json.RawMessage) (int64, json.RawMessage, json.RawMessage, error) {
+	if games.CluesFromServer[game] {
+		return resolveClue(ctx, q, game, payload)
+	}
 	if !games.UsesPrompts[game] {
-		return 0, payload, nil
+		return 0, payload, nil, nil
 	}
 	var p games.Question
 	if err := json.Unmarshal(payload, &p); err != nil {
-		return 0, nil, games.ErrBadMove
+		return 0, nil, nil, games.ErrBadMove
 	}
 	if p.PromptID == 0 {
-		return 0, payload, nil
+		return 0, payload, nil, nil
 	}
 	var opts string
 	err := q.QueryRowContext(ctx,
 		`SELECT text, options FROM prompts WHERE id = ? AND game = ?`, p.PromptID, game).Scan(&p.Question, &opts)
 	if errors.Is(err, sql.ErrNoRows) {
-		return 0, nil, games.ErrBadMove
+		return 0, nil, nil, games.ErrBadMove
 	}
 	if err != nil {
-		return 0, nil, err
+		return 0, nil, nil, err
 	}
 	if err := json.Unmarshal([]byte(opts), &p.Options); err != nil {
-		return 0, nil, err
+		return 0, nil, nil, err
 	}
 	out, _ := json.Marshal(p)
-	return p.PromptID, out, nil
+	return p.PromptID, out, nil, nil
+}
+
+// resolveClue builds the 4 options for Scribble or Emoji Guess: the real
+// word or title plus 3 others of the same kind, in random order.
+func resolveClue(ctx context.Context, q querier2, game string, payload json.RawMessage) (int64, json.RawMessage, json.RawMessage, error) {
+	var c games.Clue
+	if err := json.Unmarshal(payload, &c); err != nil || c.PromptID == 0 {
+		return 0, nil, nil, games.ErrBadMove
+	}
+	var (
+		real string
+		tag  sql.NullString
+	)
+	err := q.QueryRowContext(ctx, `SELECT text, group_tag FROM prompts WHERE id = ? AND game = ?`, c.PromptID, game).Scan(&real, &tag)
+	if errors.Is(err, sql.ErrNoRows) {
+		return 0, nil, nil, games.ErrBadMove
+	}
+	if err != nil {
+		return 0, nil, nil, err
+	}
+	rows, err := q.QueryContext(ctx, `
+		SELECT text FROM prompts
+		WHERE game = ? AND id != ? AND pack_id IS NULL AND text != ? AND (? IS NULL OR group_tag = ?)
+		ORDER BY RANDOM() LIMIT ?`, game, c.PromptID, real, tag, tag, games.Options-1)
+	if err != nil {
+		return 0, nil, nil, err
+	}
+	defer rows.Close()
+	opts := []string{real}
+	for rows.Next() {
+		var t string
+		if err := rows.Scan(&t); err != nil {
+			return 0, nil, nil, err
+		}
+		opts = append(opts, t)
+	}
+	if err := rows.Err(); err != nil {
+		return 0, nil, nil, err
+	}
+	if len(opts) != games.Options {
+		return 0, nil, nil, errors.New("not enough prompts for " + game)
+	}
+	rand.Shuffle(len(opts), func(i, j int) { opts[i], opts[j] = opts[j], opts[i] })
+	answer := 0
+	for i, o := range opts {
+		if o == real {
+			answer = i
+		}
+	}
+	c.Options = opts
+	out, _ := json.Marshal(c)
+	ans, _ := json.Marshal(answer)
+	return c.PromptID, out, ans, nil
 }
 
 // markPromptSeen records that a pair has played a prompt.

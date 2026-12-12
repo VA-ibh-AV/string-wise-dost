@@ -20,6 +20,8 @@ type Server struct {
 	BaseURL string
 	// SecureCookie marks the session cookie Secure. Turn off only for local http dev.
 	SecureCookie bool
+	// DrawingsDir is the folder for Scribble drawings.
+	DrawingsDir string
 	// Now returns the current time; tests replace it.
 	Now func() time.Time
 }
@@ -54,6 +56,9 @@ func (s *Server) Handler() http.Handler {
 	mux.Handle("GET /api/inbox", s.auth(s.handleInbox))
 	mux.Handle("GET /api/challenges/{id}", s.auth(s.handleGetChallenge))
 	mux.Handle("POST /api/challenges/{id}/respond", s.auth(s.handleRespond))
+	mux.Handle("POST /api/challenges/{id}/move", s.auth(s.handleMove))
+	mux.Handle("POST /api/drawings", s.auth(s.handleUploadDrawing))
+	mux.Handle("GET /api/drawings/{id}", s.auth(s.handleGetDrawing))
 	mux.Handle("GET /api/feed", s.auth(s.handleFeed))
 	mux.Handle("GET /api/prompts", s.auth(s.handlePrompts))
 	mux.Handle("POST /api/moments/{id}/react", s.auth(s.handleReact))

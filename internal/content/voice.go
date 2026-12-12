@@ -30,6 +30,7 @@ const (
 	KindH2HLoss     = "h2h_loss"
 	KindTie         = "tie"
 	KindRejected    = "rejected"
+	KindDrawingFail = "drawing_fail"
 )
 
 // NewMoment describes a moment to record.

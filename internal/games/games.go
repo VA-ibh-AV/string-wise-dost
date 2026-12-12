@@ -7,6 +7,7 @@ import (
 	"encoding/json"
 	"errors"
 	"strings"
+	"unicode"
 	"unicode/utf8"
 )
 
@@ -38,8 +39,12 @@ const (
 	// Together: both win on a right guess, both lose on a wrong one
 	// (Would You Rather, How Well Do You Know Me).
 	Together
-	// HeadToHead: the outcome names the winner (Rock Paper Scissors).
+	// HeadToHead: the outcome names the winner (Rock Paper Scissors,
+	// Tic-tac-toe).
 	HeadToHead
+	// Shared: like Together, but both earn on a right guess (Scribble,
+	// Emoji Guess: one for drawing well, one for guessing).
+	Shared
 )
 
 // Game is a one-step game: the sender makes a challenge with a hidden
@@ -59,10 +64,13 @@ var Enabled = map[string]Game{
 	"would_you_rather": WouldYouRather{},
 	"know_me":          KnowMe{},
 	"rps":              RPS{},
+	"scribble":         Scribble{},
+	"emoji_guess":      EmojiGuess{},
+	"tic_tac_toe":      TicTacToe{},
 }
 
 // UsesPrompts lists games whose question can come from the prompts table.
-var UsesPrompts = map[string]bool{"would_you_rather": true, "know_me": true}
+var UsesPrompts = map[string]bool{"would_you_rather": true, "know_me": true, "scribble": true, "emoji_guess": true}
 
 // Names for captions and alerts.
 var Names = map[string]string{
@@ -78,7 +86,7 @@ var Names = map[string]string{
 // Result is the outcome from one player's side: "won", "lost" or "tie".
 func Result(g Game, o Outcome, isSender bool) string {
 	switch g.Mode() {
-	case Together:
+	case Together, Shared:
 		if o == Right {
 			return "won"
 		}
@@ -277,4 +285,187 @@ func (RPS) Judge(_, answer, response json.RawMessage) (Outcome, []byte, error) {
 		return SenderWins, cr, nil
 	}
 	return ResponderWins, cr, nil
+}
+
+// ---- Scribble and Emoji Guess ----
+
+// Options is how many words or titles the friend picks from.
+const Options = 4
+
+// MaxEmoji caps the emoji clue, counted in code points.
+const MaxEmoji = 48
+
+// Clue is the payload of Scribble and Emoji Guess. The server fills in
+// Options (1 real, 3 picked by the server) and the hidden answer.
+type Clue struct {
+	PromptID  int64    `json:"prompt_id"`
+	DrawingID int64    `json:"drawing_id,omitempty"` // Scribble
+	Emojis    string   `json:"emojis,omitempty"`     // Emoji Guess
+	Options   []string `json:"options"`
+}
+
+// CluesFromServer lists games whose options and answer the server sets.
+var CluesFromServer = map[string]bool{"scribble": true, "emoji_guess": true}
+
+func validateClue(payload, answer json.RawMessage, drawing bool) ([]byte, []byte, error) {
+	var c Clue
+	if err := json.Unmarshal(payload, &c); err != nil || c.PromptID == 0 || len(c.Options) != Options {
+		return nil, nil, ErrBadMove
+	}
+	if drawing {
+		if c.DrawingID == 0 {
+			return nil, nil, ErrBadMove
+		}
+		c.Emojis = ""
+	} else {
+		e, ok := CleanEmojis(c.Emojis)
+		if !ok {
+			return nil, nil, ErrBadMove
+		}
+		c.Emojis, c.DrawingID = e, 0
+	}
+	pick, err := pickIndex(answer, Options)
+	if err != nil {
+		return nil, nil, err
+	}
+	cp, _ := json.Marshal(c)
+	ca, _ := json.Marshal(pick)
+	return cp, ca, nil
+}
+
+// CleanEmojis checks an emoji-only clue: no letters, digits or ASCII
+// punctuation, so nobody can type the title. Spaces are removed.
+func CleanEmojis(s string) (string, bool) {
+	var b strings.Builder
+	n, pictures := 0, 0
+	for _, r := range s {
+		switch {
+		case unicode.IsSpace(r):
+			continue
+		case r < 0x80, unicode.IsLetter(r), unicode.IsDigit(r):
+			return "", false
+		}
+		if unicode.Is(unicode.So, r) || r >= 0x1F000 {
+			pictures++
+		}
+		n++
+		b.WriteRune(r)
+	}
+	if pictures == 0 || n > MaxEmoji {
+		return "", false
+	}
+	return b.String(), true
+}
+
+// Scribble: the sender draws a word; the friend picks it from 4.
+type Scribble struct{}
+
+func (Scribble) Mode() Mode { return Shared }
+func (Scribble) Validate(payload, answer json.RawMessage) ([]byte, []byte, error) {
+	return validateClue(payload, answer, true)
+}
+func (Scribble) Judge(_, answer, response json.RawMessage) (Outcome, []byte, error) {
+	return judgePick(answer, response, Options)
+}
+
+// EmojiGuess: the sender writes a title in emojis; the friend picks it from 4.
+type EmojiGuess struct{}
+
+func (EmojiGuess) Mode() Mode { return Shared }
+func (EmojiGuess) Validate(payload, answer json.RawMessage) ([]byte, []byte, error) {
+	return validateClue(payload, answer, false)
+}
+func (EmojiGuess) Judge(_, answer, response json.RawMessage) (Outcome, []byte, error) {
+	return judgePick(answer, response, Options)
+}
+
+// ---- Tic-tac-toe ----
+
+// MultiTurn is a game played over many moves (Tic-tac-toe). The
+// challenge goes back and forth; each move is checked by the server.
+type MultiTurn interface {
+	Game
+	// Move applies one move by the sender (X) or the friend (O). done
+	// reports whether the game is over; result is stored as the response.
+	Move(payload json.RawMessage, cell int, sender bool) (next []byte, done bool, result []byte, err error)
+}
+
+// Board is the Tic-tac-toe payload: 9 cells of "", "X" or "O".
+type Board struct {
+	Cells []string `json:"cells"`
+	Moves int      `json:"moves"`
+}
+
+// TTTResult is stored as the response when a match ends.
+type TTTResult struct {
+	Winner string `json:"winner"`         // X, O or draw
+	Line   []int  `json:"line,omitempty"` // the winning cells
+}
+
+var lines = [8][3]int{{0, 1, 2}, {3, 4, 5}, {6, 7, 8}, {0, 3, 6}, {1, 4, 7}, {2, 5, 8}, {0, 4, 8}, {2, 4, 6}}
+
+// TicTacToe: the sender is X and moves first, when making the challenge.
+type TicTacToe struct{}
+
+func (TicTacToe) Mode() Mode { return HeadToHead }
+
+type firstMove struct {
+	Cell *int `json:"cell"`
+}
+
+// Validate takes the sender's first move {"cell": n}.
+func (TicTacToe) Validate(payload, _ json.RawMessage) ([]byte, []byte, error) {
+	var m firstMove
+	if err := json.Unmarshal(payload, &m); err != nil || m.Cell == nil || *m.Cell < 0 || *m.Cell > 8 {
+		return nil, nil, ErrBadMove
+	}
+	b := Board{Cells: make([]string, 9), Moves: 1}
+	b.Cells[*m.Cell] = "X"
+	cp, _ := json.Marshal(b)
+	return cp, []byte("null"), nil
+}
+
+func (TicTacToe) Move(payload json.RawMessage, cell int, sender bool) ([]byte, bool, []byte, error) {
+	var b Board
+	if err := json.Unmarshal(payload, &b); err != nil || len(b.Cells) != 9 {
+		return nil, false, nil, ErrBadMove
+	}
+	if cell < 0 || cell > 8 || b.Cells[cell] != "" {
+		return nil, false, nil, ErrBadMove
+	}
+	mark := "O"
+	if sender {
+		mark = "X"
+	}
+	b.Cells[cell] = mark
+	b.Moves++
+	next, _ := json.Marshal(b)
+	for _, l := range lines {
+		if b.Cells[l[0]] == mark && b.Cells[l[1]] == mark && b.Cells[l[2]] == mark {
+			res, _ := json.Marshal(TTTResult{Winner: mark, Line: l[:]})
+			return next, true, res, nil
+		}
+	}
+	if b.Moves == 9 {
+		res, _ := json.Marshal(TTTResult{Winner: "draw"})
+		return next, true, res, nil
+	}
+	return next, false, nil, nil
+}
+
+// Judge reads the stored result of a finished match.
+func (TicTacToe) Judge(_, _, response json.RawMessage) (Outcome, []byte, error) {
+	var r TTTResult
+	if err := json.Unmarshal(response, &r); err != nil {
+		return 0, nil, ErrBadMove
+	}
+	switch r.Winner {
+	case "X":
+		return SenderWins, response, nil
+	case "O":
+		return ResponderWins, response, nil
+	case "draw":
+		return Tie, response, nil
+	}
+	return 0, nil, ErrBadMove
 }

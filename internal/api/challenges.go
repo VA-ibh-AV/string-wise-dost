@@ -46,7 +46,7 @@ func (s *Server) handleCreateChallenge(w http.ResponseWriter, r *http.Request) {
 	}
 	defer tx.Rollback()
 
-	promptID, rawPayload, err := resolvePrompt(ctx, tx, req.Game, req.Payload)
+	promptID, rawPayload, serverAnswer, err := resolvePrompt(ctx, tx, req.Game, req.Payload)
 	if err != nil {
 		if errors.Is(err, games.ErrBadMove) {
 			writeError(w, http.StatusBadRequest, "bad_move")
@@ -55,10 +55,29 @@ func (s *Server) handleCreateChallenge(w http.ResponseWriter, r *http.Request) {
 		}
 		return
 	}
-	payload, answer, err := game.Validate(rawPayload, req.Answer)
+	rawAnswer := req.Answer
+	if serverAnswer != nil {
+		rawAnswer = serverAnswer
+	}
+	payload, answer, err := game.Validate(rawPayload, rawAnswer)
 	if err != nil {
 		writeError(w, http.StatusBadRequest, "bad_move")
 		return
+	}
+	// A Scribble drawing must be the sender's own, and not sent before.
+	var clue games.Clue
+	if req.Game == "scribble" {
+		_ = json.Unmarshal(payload, &clue)
+		var n int
+		if err := tx.QueryRowContext(ctx, `SELECT COUNT(*) FROM drawings WHERE id = ? AND user_id = ? AND challenge_id IS NULL`,
+			clue.DrawingID, u.ID).Scan(&n); err != nil {
+			serverError(w, err)
+			return
+		}
+		if n == 0 {
+			writeError(w, http.StatusBadRequest, "bad_move")
+			return
+		}
 	}
 
 	var (
@@ -91,6 +110,12 @@ func (s *Server) handleCreateChallenge(w http.ResponseWriter, r *http.Request) {
 	}
 	id, _ := res.LastInsertId()
 
+	if clue.DrawingID != 0 {
+		if _, err := tx.ExecContext(ctx, `UPDATE drawings SET challenge_id = ? WHERE id = ?`, id, clue.DrawingID); err != nil {
+			serverError(w, err)
+			return
+		}
+	}
 	if promptID != 0 && !req.Invite {
 		if err := markPromptSeen(ctx, tx, u.ID, req.FriendID, promptID, now); err != nil {
 			serverError(w, err)
@@ -182,6 +207,7 @@ type summary struct {
 	YourTurn   bool    `json:"your_turn"`
 	Won        *bool   `json:"won,omitempty"`    // finished: did I win
 	Result     string  `json:"result,omitempty"` // finished: won, lost or tie
+	Moves      int     `json:"moves,omitempty"`  // Tic-tac-toe: moves made
 	CreatedAt  int64   `json:"created_at"`
 	ExpiresAt  *int64  `json:"expires_at"`
 	FinishedAt *int64  `json:"finished_at"`
@@ -221,6 +247,11 @@ func (c challengeRow) summary(viewer int64) summary {
 		YourTurn:  c.Status == "waiting" && c.TurnUser.Valid && c.TurnUser.Int64 == viewer,
 		CreatedAt: c.CreatedAt, ExpiresAt: ptr(c.ExpiresAt), FinishedAt: ptr(c.FinishedAt),
 		Result: c.result(viewer),
+	}
+	if c.Game == "tic_tac_toe" {
+		var b games.Board
+		_ = json.Unmarshal([]byte(c.Payload), &b)
+		s.Moves = b.Moves
 	}
 	if s.Result != "" {
 		w := s.Result == "won"
@@ -436,7 +467,7 @@ func (s *Server) handleRespond(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	game, ok := games.Enabled[c.Game]
-	if !ok {
+	if _, multi := game.(games.MultiTurn); !ok || multi {
 		writeError(w, http.StatusBadRequest, "bad_game")
 		return
 	}
@@ -512,6 +543,17 @@ func settle(ctx context.Context, tx *sql.Tx, c challengeRow, responder User, mod
 			m.Kind, m.SaidBy = content.KindRightAnswer, c.From.ID
 		} else {
 			m.Kind = content.KindWrongAnswer // said by Dost
+		}
+	case games.Shared:
+		if o == games.Right {
+			if err = add(responder.ID, credits.Guessed, credits.ReasonGuessed); err == nil {
+				err = add(c.From.ID, credits.Guessed, credits.ReasonGuessed)
+			}
+			m.Kind, m.SaidBy = content.KindRightAnswer, c.From.ID
+		} else if c.Game == "scribble" {
+			m.Kind, m.SaidBy = content.KindDrawingFail, responder.ID
+		} else {
+			m.Kind = content.KindWrongAnswer
 		}
 	case games.HeadToHead:
 		switch o {

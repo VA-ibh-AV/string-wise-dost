@@ -37,6 +37,7 @@ export const GAMES = [
   {
     slug: 'scribble',
     verb: 'Guess the drawing',
+    playable: true,
     // How-to-play cards: your move, friend's turn, winning.
     guide: [
       'Pick a word, then draw it on the canvas.',
@@ -56,6 +57,7 @@ export const GAMES = [
   {
     slug: 'emoji_guess',
     verb: 'Guess the title',
+    playable: true,
     // How-to-play cards: your move, friend's turn, winning.
     guide: [
       'Turn a movie or song title into emojis.',
@@ -137,6 +139,7 @@ export const GAMES = [
   {
     slug: 'tic_tac_toe',
     verb: 'Your move',
+    playable: true,
     // How-to-play cards: your move, friend's turn, winning.
     guide: [
       'Place your X.',

@@ -46,6 +46,15 @@ export const api = {
   inbox: () => request('GET', '/api/inbox'),
   createChallenge: (body) => request('POST', '/api/challenges', body),
   challenge: (id) => request('GET', `/api/challenges/${id}`),
+  move: (id, cell) => request('POST', `/api/challenges/${id}/move`, { cell }),
+  uploadDrawing: async (blob) => {
+    const res = await fetch('/api/drawings', { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': blob.type }, body: blob }).catch(() => {
+      throw new ApiError(0, 'network_error', {})
+    })
+    const data = await res.json().catch(() => ({}))
+    if (!res.ok) throw new ApiError(res.status, data.error || 'server_error', data)
+    return data
+  },
   respond: (id, response) => request('POST', `/api/challenges/${id}/respond`, { response }),
   feed: () => request('GET', '/api/feed'),
   react: (id, kind) => request('POST', `/api/moments/${id}/react`, { kind }),

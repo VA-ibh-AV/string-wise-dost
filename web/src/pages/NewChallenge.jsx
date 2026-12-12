@@ -47,11 +47,13 @@ export default function NewChallenge() {
     setError('')
     const btn = e.currentTarget
     try {
+      // Scribble uploads its drawing first.
+      const { payload, answer } = move.prepare ? await move.prepare() : move
       const res = await api.createChallenge({
         game: game.slug,
         ...(invite ? { invite: true } : { friend_id: friendId }),
-        payload: move.payload,
-        answer: move.answer,
+        payload,
+        answer,
       })
       flyCoins(btn, 4)
       refresh()

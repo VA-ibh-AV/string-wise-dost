@@ -3,7 +3,9 @@
 //   Answer: the friend's options; reports the response (or null).
 //   Reveal: what the challenge looked like, with the answer shown.
 //   texts:  headings for the answer, waiting and result screens.
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
+import DrawCanvas from './Canvas.jsx'
+import Board from './Board.jsx'
 import { motion } from 'motion/react'
 import { api } from '../api.js'
 import { errorLine, lines } from '../voice.js'
@@ -371,9 +373,230 @@ const rps = {
   },
 }
 
+// ---- Scribble and Emoji Guess ----
+
+// WordPick: choose 1 of 3 words or titles from the deck.
+function WordPick({ game, friendId, value, onPick }) {
+  const [deck, setDeck] = useState([])
+  const [error, setError] = useState('')
+  const [seen, setSeen] = useState([])
+  const load = useCallback(
+    async (skip) => {
+      try {
+        const r = await api.prompts(game, friendId, skip)
+        if (r.prompts.length === 0 && skip.length) return load([])
+        setDeck(r.prompts)
+        setSeen((s) => [...s, ...r.prompts.map((p) => p.id)])
+      } catch (e) {
+        setError(errorLine(e))
+      }
+    },
+    [game, friendId],
+  )
+  useEffect(() => {
+    load([])
+  }, [load])
+  return (
+    <div className="stack">
+      {error && <p className="form-error">{error}</p>}
+      <div className="word-row" role="radiogroup" aria-label="Pick one">
+        {deck.map((p) => (
+          <button
+            key={p.id}
+            type="button"
+            role="radio"
+            aria-checked={value?.id === p.id}
+            className={`word-chip${value?.id === p.id ? ' selected' : ''}`}
+            onClick={() => {
+              feedback('tap')
+              onPick(p)
+            }}
+          >
+            {p.question}
+          </button>
+        ))}
+      </div>
+      <button type="button" className="chip-btn" style={{ alignSelf: 'flex-start' }} onClick={() => (onPick(null), load(seen))}>
+        Show 3 more
+      </button>
+    </div>
+  )
+}
+
+function ScribbleMake({ game, friendId, onChange }) {
+  const [word, setWord] = useState(null)
+  const [strokes, setStrokes] = useState(0)
+  const canvas = useRef(null)
+  useEffect(() => {
+    onChange({
+      ready: !!word && strokes > 0,
+      // Upload the finished drawing first, then send its id.
+      prepare: async () => {
+        const blob = await canvas.current.toBlob()
+        const { id } = await api.uploadDrawing(blob)
+        return { payload: { prompt_id: word.id, drawing_id: id }, answer: null }
+      },
+    })
+  }, [word, strokes, onChange])
+  if (!word) return <WordPick game={game} friendId={friendId} value={word} onPick={setWord} />
+  return (
+    <div className="stack">
+      <div className="to-pill">
+        <span className="grow">
+          Draw: <strong>{word.question}</strong>
+        </span>
+        <button type="button" className="chip-btn" onClick={() => setWord(null)}>
+          Change
+        </button>
+      </div>
+      <DrawCanvas ref={canvas} onChange={setStrokes} />
+      <p className="muted small" style={{ margin: 0 }}>
+        No letters or numbers, dost. Only the finished drawing is sent.
+      </p>
+    </div>
+  )
+}
+
+const EMOJI_KEYS = ['😀', '😂', '😍', '😭', '😡', '😱', '🤔', '😎', '❤️', '💔', '🔥', '⭐', '🎬', '🎵', '💃', '🕺', '👑', '🔫', '🚂', '✈️', '🏏', '🏆', '🌧️', '🌙', '👨', '👩', '👶', '👴', '🐴', '🐘', '🏠', '💰']
+
+function EmojiMake({ game, friendId, onChange }) {
+  const [title, setTitle] = useState(null)
+  const [emojis, setEmojis] = useState('')
+  const hasLetters = /[\p{L}\p{N}]/u.test(emojis)
+  useEffect(() => {
+    onChange({
+      ready: !!title && emojis.trim() !== '' && !hasLetters,
+      payload: title ? { prompt_id: title.id, emojis } : null,
+      answer: null,
+    })
+  }, [title, emojis, hasLetters, onChange])
+  if (!title) return <WordPick game={game} friendId={friendId} value={title} onPick={setTitle} />
+  return (
+    <div className="stack">
+      <div className="to-pill">
+        <span className="grow">
+          Describe: <strong>{title.question}</strong>
+        </span>
+        <button type="button" className="chip-btn" onClick={() => setTitle(null)}>
+          Change
+        </button>
+      </div>
+      <div className="fact-card">
+        <label htmlFor="emoji-in" className="fact-label">
+          Only emojis
+        </label>
+        <input
+          id="emoji-in"
+          className="emoji-input"
+          value={emojis}
+          inputMode="text"
+          autoComplete="off"
+          placeholder="🔫🐴🏜️"
+          onChange={(e) => setEmojis(e.target.value.slice(0, 60))}
+        />
+        {hasLetters && <div className="fact-warn">Only emojis, dost. No letters or numbers!</div>}
+      </div>
+      <div className="emoji-keys">
+        {EMOJI_KEYS.map((k) => (
+          <button key={k} type="button" className="emoji-key" aria-label={`Add ${k}`} onClick={() => setEmojis((v) => v + k)}>
+            {k}
+          </button>
+        ))}
+        <button type="button" className="emoji-key" aria-label="Delete last emoji" onClick={() => setEmojis((v) => [...v].slice(0, -1).join(''))}>
+          ⌫
+        </button>
+      </div>
+    </div>
+  )
+}
+
+function DrawingImg({ id, alt }) {
+  return <img className="drawing-img" src={`/api/drawings/${id}`} alt={alt} />
+}
+
+function clueGame({ Make, Clue, answerTitle, pickNote, failSub }) {
+  return {
+    makeTitle: null,
+    makeSub: null,
+    Make,
+    answerTitle,
+    answerSub: 'Pick 1 of 4.',
+    pickNote,
+    Clue,
+    options: (p) => p.options,
+    Reveal: ({ ch, pickLabel }) => (
+      <>
+        <Clue ch={ch} />
+        <RevealList options={ch.payload.options} answer={ch.answer} response={ch.response} answerTag="Answer" pickLabel={pickLabel} />
+      </>
+    ),
+    result(ch, name) {
+      const won = ch.result === 'won'
+      const real = ch.payload.options[ch.answer]
+      if (ch.mine) return won ? [`${name} got it!`, `${name} guessed ${real}.`] : [`${name} couldn't guess it`, failSub]
+      return won ? ['You got it!', `It was ${real}.`] : ['Not quite!', `It was ${real}.`]
+    },
+  }
+}
+
+const scribble = {
+  ...clueGame({
+    Make: ScribbleMake,
+    Clue: ({ ch }) => <DrawingImg id={ch.payload.drawing_id} alt={`${ch.from?.name || 'Your dost'}'s drawing`} />,
+    answerTitle: (name) => `What did ${name} draw?`,
+    pickNote: 'Your guess',
+    failSub: 'Practice, dost. Practice.',
+  }),
+  makeTitle: 'Pick a word, then draw it',
+  makeSub: 'Your dost guesses it from 4 words.',
+}
+
+const emojiGuess = {
+  ...clueGame({
+    Make: EmojiMake,
+    Clue: ({ ch }) => <p className="emoji-clue">{ch.payload.emojis}</p>,
+    answerTitle: () => 'Guess the title',
+    pickNote: 'Your guess',
+    failSub: 'Maybe more emojis next time.',
+  }),
+  makeTitle: 'Pick a title, then use emojis',
+  makeSub: 'Your dost guesses it from 4 titles.',
+}
+
+// ---- Tic-tac-toe ----
+
+function TttMake({ onChange }) {
+  const [cell, setCell] = useState(null)
+  useEffect(() => onChange({ payload: { cell }, answer: null, ready: cell !== null }), [cell, onChange])
+  return (
+    <div className="stack">
+      <Board cells={Array(9).fill('')} onPick={setCell} pending={cell} mark="X" />
+      <p className="muted small" style={{ margin: 0, textAlign: 'center' }}>
+        You are X. Tap a square for your first move.
+      </p>
+    </div>
+  )
+}
+
+export const ttt = {
+  makeTitle: 'Your first move',
+  makeSub: 'The board goes back and forth. Three in a row wins.',
+  Make: TttMake,
+  multiTurn: true,
+  Reveal: ({ ch }) => <Board cells={ch.payload.cells} line={ch.response?.line || []} />,
+  result(ch, name) {
+    if (ch.result === 'tie') return ['Barabar ki takkar!', 'The board is full. Nobody wins.']
+    if (ch.result === 'won') return ['You won!', 'Three in a row.']
+    return [`${name} won!`, `${name} got three in a row.`]
+  },
+}
+
 export const PLAY = {
   two_truths: twoTruths,
   would_you_rather: wouldYouRather,
   know_me: knowMe,
   rps,
+  scribble,
+  emoji_guess: emojiGuess,
+  tic_tac_toe: ttt,
 }
