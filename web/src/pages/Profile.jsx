@@ -5,6 +5,7 @@ import { errorLine } from '../voice.js'
 import { useAuth } from '../App.jsx'
 import { REASONS, ago } from '../format.js'
 import { Avatar, feedback, setSoundOn, soundOn } from '../kit/index.js'
+import { permission, pushSupported, subscribe, unsubscribe } from '../push.js'
 
 // Profile: who you are, your credit history, sound, log out.
 export default function Profile() {
@@ -63,6 +64,8 @@ export default function Profile() {
         </label>
       </section>
 
+      <AlertSettings />
+
       <section className="section">
         <h2 className="h-section">Credit history</h2>
         <div className="card" style={{ padding: '4px 16px' }}>
@@ -89,5 +92,129 @@ export default function Profile() {
         Log out
       </button>
     </main>
+  )
+}
+
+const TYPE_LABELS = {
+  your_turn: ['Your turn', 'A dost sent a game or made a move'],
+  result: ['Results', 'How a game you sent ended'],
+  nudge: ['Nudges', 'A dost reminds you to play'],
+  dare: ['Dares', 'A dost dared you'],
+  approval: ['Rewards to approve', 'A dost wants to add or change a reward'],
+  coupon: ['Coupons', 'A dost redeemed a reward you owe'],
+}
+
+// AlertSettings: turn alerts on for this phone, choose which ones, and
+// test them. Quiet hours are hidden for now.
+function AlertSettings() {
+  const [s, setS] = useState(null)
+  const [perm, setPerm] = useState(permission())
+  const [msg, setMsg] = useState('')
+  const [help, setHelp] = useState(false)
+
+  useEffect(() => {
+    api.notifySettings().then(setS).catch(() => {})
+  }, [])
+
+  async function save(next) {
+    setS(next)
+    setMsg('')
+    try {
+      await api.saveNotifySettings({ off: next.off, quiet_start: next.quiet_start, quiet_end: next.quiet_end, weekends: next.weekends })
+      setS(await api.notifySettings())
+    } catch (err) {
+      setMsg(errorLine(err))
+    }
+  }
+
+  async function turnOn() {
+    setMsg('')
+    try {
+      const r = await subscribe()
+      setPerm(r)
+      if (r === 'granted') {
+        feedback('success')
+        setS(await api.notifySettings())
+      }
+    } catch (err) {
+      setMsg(errorLine(err))
+    }
+  }
+
+  async function test() {
+    setMsg('')
+    try {
+      const r = await api.pushTest()
+      setMsg(r.devices ? `Sent to ${r.devices} ${r.devices === 1 ? 'device' : 'devices'}. Check your phone!` : 'No devices with alerts on yet.')
+    } catch (err) {
+      setMsg(errorLine(err))
+    }
+  }
+
+  if (!s) return null
+  return (
+    <section className="section">
+      <h2 className="h-section">Alerts</h2>
+      <div className="card stack" style={{ padding: '12px 16px', gap: 4 }}>
+        {!s.enabled ? (
+          <p className="muted small">Alerts are not set up on the server yet.</p>
+        ) : !pushSupported() ? (
+          <p className="muted small">This browser cannot show alerts. On Android, open Dost in Chrome.</p>
+        ) : perm === 'denied' ? (
+          <p className="muted small">Alerts are blocked for Dost. Allow them in Chrome: tap the lock icon next to the address, then Notifications.</p>
+        ) : perm !== 'granted' ? (
+          <button type="button" className="pill-btn pill-ink" style={{ alignSelf: 'flex-start', margin: '6px 0' }} onClick={turnOn}>
+            Turn on alerts on this phone
+          </button>
+        ) : (
+          <div className="row" style={{ justifyContent: 'space-between', minHeight: 48 }}>
+            <span className="row-sub">On for this phone · {s.devices} {s.devices === 1 ? 'device' : 'devices'} in all</span>
+            <span className="row">
+              <button type="button" className="chip-btn" onClick={test}>
+                Send a test
+              </button>
+              <button
+                type="button"
+                className="chip-btn"
+                onClick={async () => {
+                  await unsubscribe()
+                  setPerm('default')
+                  setS(await api.notifySettings())
+                }}
+              >
+                Turn off
+              </button>
+            </span>
+          </div>
+        )}
+        {msg && <p className="muted small">{msg}</p>}
+        {s.types.map((t) => (
+          <label key={t} className="toggle-row">
+            <span>
+              <span className="row-title block">{TYPE_LABELS[t]?.[0] || t}</span>
+              <span className="row-sub block">{TYPE_LABELS[t]?.[1]}</span>
+            </span>
+            <input
+              type="checkbox"
+              className="switch"
+              checked={!s.off[t]}
+              onChange={(e) => save({ ...s, off: { ...s.off, [t]: !e.target.checked } })}
+            />
+          </label>
+        ))}
+
+
+        <button type="button" className="btn btn-link" style={{ alignSelf: 'flex-start', padding: 0 }} onClick={() => setHelp((h) => !h)}>
+          Alerts late or missing?
+        </button>
+        {help && (
+          <ul className="help-list">
+            <li>Xiaomi, Oppo, Vivo, Realme: open Settings, Apps, Chrome, Battery, and choose No restrictions. Also turn on Autostart for Chrome.</li>
+            <li>Check that Chrome itself may show notifications: Settings, Apps, Chrome, Notifications.</li>
+            <li>Install Dost: in Chrome, tap the menu, then Add to Home screen or Install app.</li>
+          </ul>
+        )}
+      </div>
+    </section>
   )
 }

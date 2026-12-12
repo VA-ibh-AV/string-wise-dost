@@ -4,6 +4,7 @@ import (
 	"context"
 	"database/sql"
 	"errors"
+	"fmt"
 	"net/http"
 	"strconv"
 	"strings"
@@ -11,6 +12,7 @@ import (
 
 	"dost/internal/content"
 	"dost/internal/credits"
+	"dost/internal/notifier"
 )
 
 type rewardView struct {
@@ -199,6 +201,8 @@ func (s *Server) handleProposeReward(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	id, _ := res.LastInsertId()
+	s.alertSimple(r.Context(), friendID, notifier.TypeApproval, fmt.Sprintf("%s wants to add a reward", u.Name),
+		fmt.Sprintf("%s · %d credits. Approve or reject?", name, req.Cost), "/rewards", "approval")
 	writeJSON(w, http.StatusCreated, map[string]any{"id": id})
 }
 
@@ -245,7 +249,7 @@ func (s *Server) handleChangeReward(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	defer tx.Rollback()
-	_, cost, status, err := customReward(ctx, tx, id, u.ID)
+	name, cost, status, err := customReward(ctx, tx, id, u.ID)
 	if errors.Is(err, sql.ErrNoRows) || (err == nil && status != "approved" && status != "removal_requested") {
 		writeError(w, http.StatusNotFound, "not_found")
 		return
@@ -278,6 +282,8 @@ func (s *Server) handleChangeReward(w http.ResponseWriter, r *http.Request) {
 		serverError(w, err)
 		return
 	}
+	s.alertRewardFriend(r, id, fmt.Sprintf("%s wants to change a reward's cost", u.Name),
+		fmt.Sprintf("%s: %d to %d credits. Approve or reject?", name, cost, req.Cost))
 	writeJSON(w, http.StatusCreated, map[string]any{"id": newID})
 }
 
@@ -296,7 +302,7 @@ func (s *Server) handleRemoveReward(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	defer tx.Rollback()
-	_, _, status, err := customReward(ctx, tx, id, u.ID)
+	name, _, status, err := customReward(ctx, tx, id, u.ID)
 	if errors.Is(err, sql.ErrNoRows) || (err == nil && status != "approved" && status != "removal_requested") {
 		writeError(w, http.StatusNotFound, "not_found")
 		return
@@ -321,6 +327,7 @@ func (s *Server) handleRemoveReward(w http.ResponseWriter, r *http.Request) {
 		serverError(w, err)
 		return
 	}
+	s.alertRewardFriend(r, id, fmt.Sprintf("%s wants to remove a reward", u.Name), name+". Approve or reject?")
 	w.WriteHeader(http.StatusNoContent)
 }
 
@@ -540,13 +547,20 @@ func (s *Server) handleRedeem(w http.ResponseWriter, r *http.Request) {
 		vars["dare"] = note
 		m.Kind, m.SaidBy = content.KindDareRequest, friend.ID
 	}
-	if _, err := content.AddMoment(ctx, tx, m, now); err != nil {
+	momentID, err := content.AddMoment(ctx, tx, m, now)
+	if err != nil {
 		serverError(w, err)
 		return
 	}
 	if err := tx.Commit(); err != nil {
 		serverError(w, err)
 		return
+	}
+	if kind == "dare" {
+		s.alertSimple(ctx, friend.ID, notifier.TypeDare, u.Name+" dared you", note, "/rewards", "dare")
+	} else {
+		s.alertSimple(ctx, friend.ID, notifier.TypeCoupon, fmt.Sprintf("You owe %s a %s", u.Name, strings.ToLower(name)),
+			s.lineFor(ctx, momentID), "/rewards", "coupon")
 	}
 	writeJSON(w, http.StatusCreated, map[string]any{"id": couponID})
 }
@@ -728,4 +742,19 @@ func (s *Server) handleCreditHistory(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	writeJSON(w, http.StatusOK, map[string]any{"history": list})
+}
+
+// alertRewardFriend sends an approval alert to the other friend of a
+// reward's pair.
+func (s *Server) alertRewardFriend(r *http.Request, rewardID int64, title, body string) {
+	u := currentUser(r)
+	var a, b int64
+	if err := s.DB.QueryRowContext(r.Context(), `SELECT user_a, user_b FROM rewards WHERE id = ?`, rewardID).Scan(&a, &b); err != nil {
+		return
+	}
+	friend := a
+	if a == u.ID {
+		friend = b
+	}
+	s.alertSimple(r.Context(), friend, notifier.TypeApproval, title, body, "/rewards", "approval")
 }

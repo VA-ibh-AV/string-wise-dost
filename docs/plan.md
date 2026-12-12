@@ -296,7 +296,7 @@ Dost sends alerts through Web Push, which Chrome on Android supports straight fr
 
 ### Settings and limits
 
-- Profile has a toggle for each alert type, plus quiet hours (nights and weekends by default).
+- Profile has a toggle for each alert type, plus quiet hours (hidden for now: alerts come anytime).
 - Each player gets at most a few alerts an hour. Extra ones wait and arrive as one summary.
 - If alerts are blocked, the Inbox tab still shows a count of games waiting.
 

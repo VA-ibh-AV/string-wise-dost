@@ -28,6 +28,16 @@ export function errorLine(err) {
       return 'That drawing did not save. Try again?'
     case 'not_your_turn':
       return 'Not your turn yet, dost.'
+    case 'nudged_recently':
+      return 'Already nudged. Give your dost a few hours.'
+    case 'cannot_nudge':
+      return 'No need to nudge this one.'
+    case 'push_failed':
+      return 'Could not reach your phone. Check that Chrome alerts are on.'
+    case 'alerts_off':
+      return 'Alerts are not set up on the server yet.'
+    case 'bad_time':
+      return 'Use a time like 22:00.'
     case 'bad_name':
       return 'Name needs 2 to 20 letters or numbers.'
     case 'bad_pin':
@@ -54,6 +64,16 @@ export function errorLine(err) {
       return 'That drawing did not save. Try again?'
     case 'not_your_turn':
       return 'Not your turn yet, dost.'
+    case 'nudged_recently':
+      return 'Already nudged. Give your dost a few hours.'
+    case 'cannot_nudge':
+      return 'No need to nudge this one.'
+    case 'push_failed':
+      return 'Could not reach your phone. Check that Chrome alerts are on.'
+    case 'alerts_off':
+      return 'Alerts are not set up on the server yet.'
+    case 'bad_time':
+      return 'Use a time like 22:00.'
     case 'bad_name':
       return 'Give the reward a name (up to 30 characters).'
     case 'request_pending':

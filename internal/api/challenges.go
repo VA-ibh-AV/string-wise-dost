@@ -144,6 +144,9 @@ func (s *Server) handleCreateChallenge(w http.ResponseWriter, r *http.Request) {
 		serverError(w, err)
 		return
 	}
+	if !req.Invite {
+		s.alertYourTurn(ctx, id, req.FriendID)
+	}
 	writeJSON(w, http.StatusCreated, out)
 }
 
@@ -492,7 +495,8 @@ func (s *Server) handleRespond(w http.ResponseWriter, r *http.Request) {
 		serverError(w, err)
 		return
 	}
-	if _, err := content.AddMoment(ctx, tx, moment, now); err != nil {
+	momentID, err := content.AddMoment(ctx, tx, moment, now)
+	if err != nil {
 		serverError(w, err)
 		return
 	}
@@ -500,6 +504,7 @@ func (s *Server) handleRespond(w http.ResponseWriter, r *http.Request) {
 		serverError(w, err)
 		return
 	}
+	s.alertResult(ctx, c.ID, c.From.ID, momentID)
 
 	c, err = loadChallenge(ctx, s.DB, id, u.ID)
 	if err != nil {

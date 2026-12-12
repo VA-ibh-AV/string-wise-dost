@@ -122,3 +122,10 @@ export const MoreIcon = ({ size = 20 }) => (
     <path d="M5 12h.01M12 12h.01M19 12h.01" />
   </svg>
 )
+
+export const BellIcon = ({ size = 22 }) => (
+  <svg {...svg(size)}>
+    <path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4z" />
+    <path d="M10 20a2 2 0 0 0 4 0" />
+  </svg>
+)

@@ -71,6 +71,14 @@ export const api = {
   approveReward: (id) => request('POST', `/api/rewards/${id}/approve`),
   rejectReward: (id) => request('POST', `/api/rewards/${id}/reject`),
 
+  pushKey: () => request('GET', '/api/push/key'),
+  pushSubscribe: (sub) => request('POST', '/api/push/subscribe', sub),
+  pushUnsubscribe: (body) => request('DELETE', '/api/push/subscribe', body),
+  pushTest: () => request('POST', '/api/push/test'),
+  notifySettings: () => request('GET', '/api/me/notifications'),
+  saveNotifySettings: (s) => request('PUT', '/api/me/notifications', s),
+  nudge: (id) => request('POST', `/api/challenges/${id}/nudge`),
+
   history: () => request('GET', '/api/credits/history'),
   rewards: (friendId) => request('GET', `/api/friends/${friendId}/rewards`),
   coupons: () => request('GET', '/api/coupons'),

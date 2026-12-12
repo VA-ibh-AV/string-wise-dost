@@ -31,6 +31,7 @@ const (
 	KindTie         = "tie"
 	KindRejected    = "rejected"
 	KindDrawingFail = "drawing_fail"
+	KindNudge       = "nudge"
 )
 
 // NewMoment describes a moment to record.

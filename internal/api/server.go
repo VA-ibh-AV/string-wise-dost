@@ -11,6 +11,8 @@ import (
 	"net/url"
 	"strings"
 	"time"
+
+	"dost/internal/notifier"
 )
 
 // Server holds what the handlers need.
@@ -20,6 +22,10 @@ type Server struct {
 	BaseURL string
 	// SecureCookie marks the session cookie Secure. Turn off only for local http dev.
 	SecureCookie bool
+	// Notify sends push alerts; nil turns alerts off.
+	Notify *notifier.Notifier
+	// VAPIDPublic is the public push key handed to browsers.
+	VAPIDPublic string
 	// DrawingsDir is the folder for Scribble drawings.
 	DrawingsDir string
 	// Now returns the current time; tests replace it.
@@ -58,6 +64,13 @@ func (s *Server) Handler() http.Handler {
 	mux.Handle("POST /api/challenges/{id}/respond", s.auth(s.handleRespond))
 	mux.Handle("POST /api/challenges/{id}/move", s.auth(s.handleMove))
 	mux.Handle("POST /api/drawings", s.auth(s.handleUploadDrawing))
+	mux.Handle("POST /api/challenges/{id}/nudge", s.auth(s.handleNudge))
+	mux.Handle("GET /api/push/key", s.auth(s.handlePushKey))
+	mux.Handle("POST /api/push/subscribe", s.auth(s.handleSubscribe))
+	mux.Handle("DELETE /api/push/subscribe", s.auth(s.handleUnsubscribe))
+	mux.Handle("POST /api/push/test", s.auth(s.handlePushTest))
+	mux.Handle("GET /api/me/notifications", s.auth(s.handleGetNotifySettings))
+	mux.Handle("PUT /api/me/notifications", s.auth(s.handlePutNotifySettings))
 	mux.Handle("GET /api/drawings/{id}", s.auth(s.handleGetDrawing))
 	mux.Handle("GET /api/feed", s.auth(s.handleFeed))
 	mux.Handle("GET /api/prompts", s.auth(s.handlePrompts))

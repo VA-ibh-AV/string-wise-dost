@@ -11,6 +11,7 @@ import { FlowHeader } from '../components/Layout.jsx'
 import { ClockFace, HappyFace, SadFace } from '../components/Icons.jsx'
 import { PLAY } from '../play/index.jsx'
 import Board from '../play/Board.jsx'
+import AllowAlerts from '../components/AllowAlerts.jsx'
 
 // One challenge: the answer screen on your turn, a waiting screen for
 // one you sent, and the result once it is over.
@@ -226,6 +227,17 @@ function Waiting({ ch }) {
   const navigate = useNavigate()
   const game = gameBySlug[ch.game]
   const [copied, setCopied] = useState(false)
+  const [nudge, setNudge] = useState('')
+
+  async function sendNudge() {
+    try {
+      await api.nudge(ch.id)
+      feedback('success')
+      setNudge(`Nudged! ${ch.friend.name} gets a reminder.`)
+    } catch (err) {
+      setNudge(errorLine(err))
+    }
+  }
   return (
     <main className="page">
       <FlowHeader title={`${game.name}${ch.friend ? ` · ${ch.friend.name}` : ''}`} close onBack={() => navigate('/inbox?tab=waiting')} />
@@ -239,6 +251,15 @@ function Waiting({ ch }) {
         </p>
       </section>
       <PlayReveal ch={ch} />
+      {ch.to && (
+        <div className="stack" style={{ gap: 6, alignItems: 'center' }}>
+          <button type="button" className="btn btn-soft" disabled={!!nudge} onClick={sendNudge}>
+            Nudge {ch.friend.name}
+          </button>
+          {nudge && <p className="muted small">{nudge}</p>}
+        </div>
+      )}
+      <AllowAlerts />
       {ch.invite_url && (
         <div className="share-box">
           <span className="share-link">{ch.invite_url}</span>

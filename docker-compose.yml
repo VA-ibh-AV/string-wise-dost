@@ -4,6 +4,7 @@
 #   docker compose up -d --build       start or update
 #   docker compose logs -f dost        app logs
 #   docker compose exec dost /dost adduser -name N -pin 1234 -avatar 😎
+#   docker compose run --rm --no-deps -T dost vapid > .env   push alert keys, once (new keys stop alerts on every phone until it allows them again)
 name: dost
 
 services:

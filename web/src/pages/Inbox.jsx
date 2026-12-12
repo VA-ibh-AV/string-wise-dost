@@ -6,6 +6,7 @@ import { gameBySlug } from '../games.jsx'
 import { ago, timeLeft } from '../format.js'
 import { EmptyState, Sheet } from '../kit/index.js'
 import { InfoIcon } from '../components/Icons.jsx'
+import AllowAlerts from '../components/AllowAlerts.jsx'
 
 const TABS = [
   ['your_turn', 'Your turn'],
@@ -61,6 +62,7 @@ export default function Inbox() {
         {items.map((item) => (
           <InboxRow key={item.id} item={item} />
         ))}
+        <AllowAlerts />
       </div>
 
       <Sheet open={help} onClose={() => setHelp(false)} title="How the inbox works">

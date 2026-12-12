@@ -1,6 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react'
 import { api } from './api.js'
 import { useAuth } from './App.jsx'
+import { syncSubscription } from './push.js'
 
 const DataContext = createContext(null)
 
@@ -33,6 +34,11 @@ export function DataProvider({ children }) {
       busy.current = false
     }
   }, [refreshMe])
+
+  // A phone that allowed alerts before re-registers after logging in.
+  useEffect(() => {
+    syncSubscription().catch(() => {})
+  }, [])
 
   useEffect(() => {
     refresh()

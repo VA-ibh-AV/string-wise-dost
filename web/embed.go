@@ -26,9 +26,15 @@ func Handler() http.Handler {
 		name := strings.TrimPrefix(path.Clean(r.URL.Path), "/")
 		if name != "" {
 			if st, err := fs.Stat(root, name); err == nil && !st.IsDir() {
-				if strings.HasPrefix(name, "assets/") {
+				switch {
+				case strings.HasPrefix(name, "assets/"):
 					// Vite puts a content hash in these file names.
 					w.Header().Set("Cache-Control", "public, max-age=31536000, immutable")
+				case name == "sw.js":
+					// The browser checks for a new service worker on each visit.
+					w.Header().Set("Cache-Control", "no-cache")
+				case strings.HasSuffix(name, ".webmanifest"):
+					w.Header().Set("Content-Type", "application/manifest+json")
 				}
 				files.ServeHTTP(w, r)
 				return

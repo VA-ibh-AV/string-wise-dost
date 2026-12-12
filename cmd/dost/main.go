@@ -11,6 +11,7 @@
 //	DOST_ADDR      listen address        (default 127.0.0.1:8095)
 //	DOST_DB        SQLite file path      (default ./data/dost.db)
 //	DOST_DRAWINGS  Scribble drawings dir (default "drawings" next to the DB)
+//	DOST_VAPID_PUBLIC, DOST_VAPID_PRIVATE  push alert keys (make them with `dost vapid`)
 //	DOST_BASE_URL  public site address   (default https://dost.string-wise.com)
 //	DOST_DEV       "1" for local http dev: session cookie is not Secure
 package main
@@ -32,6 +33,7 @@ import (
 	"dost/internal/api"
 	"dost/internal/db"
 	"dost/internal/jobs"
+	"dost/internal/notifier"
 	"dost/web"
 )
 
@@ -56,6 +58,17 @@ func main() {
 		return
 	}
 
+	if len(os.Args) > 1 && os.Args[1] == "vapid" {
+		// Prints a new key pair for push alerts, ready to append to .env.
+		private, public, err := notifier.GenerateKeys()
+		if err != nil {
+			fmt.Fprintln(os.Stderr, "vapid:", err)
+			os.Exit(1)
+		}
+		fmt.Printf("DOST_VAPID_PUBLIC=%s\nDOST_VAPID_PRIVATE=%s\n", public, private)
+		return
+	}
+
 	if err := serve(dbPath); err != nil {
 		log.Fatal(err)
 	}
@@ -77,6 +90,18 @@ func serve(dbPath string) error {
 		SecureCookie: os.Getenv("DOST_DEV") != "1",
 		DrawingsDir:  env("DOST_DRAWINGS", filepath.Join(filepath.Dir(dbPath), "drawings")),
 	}
+	// Push alerts are on when both VAPID keys are set (see `dost vapid`).
+	var notify *notifier.Notifier
+	if pub, priv := os.Getenv("DOST_VAPID_PUBLIC"), os.Getenv("DOST_VAPID_PRIVATE"); pub != "" && priv != "" {
+		notify = &notifier.Notifier{
+			DB:     database,
+			Sender: notifier.WebPush{PublicKey: pub, PrivateKey: priv, Subject: srv.BaseURL},
+			Async:  true,
+		}
+		srv.Notify, srv.VAPIDPublic = notify, pub
+	} else {
+		log.Printf("push alerts off: DOST_VAPID_PUBLIC and DOST_VAPID_PRIVATE are not set")
+	}
 
 	mux := http.NewServeMux()
 	mux.Handle("/api/", srv.Handler())
@@ -95,7 +120,7 @@ func serve(dbPath string) error {
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
 
-	jobs.Start(ctx, database)
+	jobs.Start(ctx, database, notify)
 
 	errc := make(chan error, 1)
 	go func() {

@@ -80,11 +80,12 @@ func (s *Server) handleMove(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 
+	other := c.From.ID
+	if isSender {
+		other = c.To.ID
+	}
+	var momentID int64
 	if !done {
-		other := c.From.ID
-		if isSender {
-			other = c.To.ID
-		}
 		if _, err := tx.ExecContext(ctx, `
 			UPDATE challenges SET payload = ?, turn_user = ?, expires_at = ? WHERE id = ?`,
 			string(next), other, now.Add(games.ChallengeLife).Unix(), c.ID); err != nil {
@@ -109,7 +110,7 @@ func (s *Server) handleMove(w http.ResponseWriter, r *http.Request) {
 			serverError(w, err)
 			return
 		}
-		if _, err := content.AddMoment(ctx, tx, moment, now); err != nil {
+		if momentID, err = content.AddMoment(ctx, tx, moment, now); err != nil {
 			serverError(w, err)
 			return
 		}
@@ -117,6 +118,11 @@ func (s *Server) handleMove(w http.ResponseWriter, r *http.Request) {
 	if err := tx.Commit(); err != nil {
 		serverError(w, err)
 		return
+	}
+	if done {
+		s.alertResult(ctx, c.ID, other, momentID)
+	} else {
+		s.alertYourTurn(ctx, c.ID, other)
 	}
 
 	c, err = loadChallenge(ctx, s.DB, id, u.ID)
