@@ -135,3 +135,6 @@ func ForPlay(ctx context.Context, q Querier, userID int64, reason string, challe
 	}
 	return nil
 }
+
+// DayStart is midnight India time on now's day.
+func DayStart(now time.Time) time.Time { return dayStart(now) }

@@ -5,7 +5,7 @@ import { lines } from '../voice.js'
 import { gameBySlug } from '../games.jsx'
 import { ago, timeLeft } from '../format.js'
 import { EmptyState, Sheet } from '../kit/index.js'
-import { InfoIcon } from '../components/Icons.jsx'
+import { InfoIcon, PacksIcon } from '../components/Icons.jsx'
 import AllowAlerts from '../components/AllowAlerts.jsx'
 
 const TABS = [
@@ -21,6 +21,7 @@ export default function Inbox() {
   const tab = TABS.some(([k]) => k === params.get('tab')) ? params.get('tab') : 'your_turn'
   const [help, setHelp] = useState(false)
   const items = inbox?.[tab] || []
+  const packs = tab === 'your_turn' ? inbox?.pack_requests || [] : []
 
   return (
     <main className="page page-narrow">
@@ -33,7 +34,7 @@ export default function Inbox() {
 
       <div className="tabs" role="tablist" aria-label="Inbox filter">
         {TABS.map(([key, label]) => {
-          const n = inbox?.[key]?.length || 0
+          const n = (inbox?.[key]?.length || 0) + (key === 'your_turn' ? inbox?.pack_requests?.length || 0 : 0)
           return (
             <button
               key={key}
@@ -50,7 +51,21 @@ export default function Inbox() {
       </div>
 
       <div className="stack">
-        {inbox && items.length === 0 && (
+        {packs.map((p) => (
+          <Link key={`p${p.id}`} to={`/packs/${p.id}`} className="list-row">
+            <span className="game-tile" style={{ background: gameBySlug[p.game]?.color }}>
+              <PacksIcon />
+            </span>
+            <span className="grow">
+              <span className="row-title block">Theme pack: {p.theme}</span>
+              <span className="row-sub block">
+                {p.friend.name} made it · {gameBySlug[p.game]?.name}
+              </span>
+            </span>
+            <span className="action-pill">Review</span>
+          </Link>
+        ))}
+        {inbox && items.length === 0 && packs.length === 0 && (
           <EmptyState line={tab === 'your_turn' ? lines.emptyInbox : tab === 'waiting' ? 'Nothing waiting on your dosts.' : 'No finished games yet.'}>
             {tab !== 'done' && (
               <Link to="/play" className="btn btn-soft">

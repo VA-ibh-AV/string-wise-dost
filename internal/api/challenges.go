@@ -46,7 +46,12 @@ func (s *Server) handleCreateChallenge(w http.ResponseWriter, r *http.Request) {
 	}
 	defer tx.Rollback()
 
-	promptID, rawPayload, serverAnswer, err := resolvePrompt(ctx, tx, req.Game, req.Payload)
+	// Theme pack items can only be used by the pair that owns the pack.
+	var pa, pb int64
+	if !req.Invite {
+		pa, pb = pair(u.ID, req.FriendID)
+	}
+	promptID, rawPayload, serverAnswer, err := resolvePrompt(ctx, tx, req.Game, req.Payload, pa, pb)
 	if err != nil {
 		if errors.Is(err, games.ErrBadMove) {
 			writeError(w, http.StatusBadRequest, "bad_move")
@@ -311,11 +316,17 @@ func (s *Server) handleInbox(w http.ResponseWriter, r *http.Request) {
 		serverError(w, err)
 		return
 	}
+	packs, err := s.packsWaiting(ctx, u.ID)
+	if err != nil {
+		serverError(w, err)
+		return
+	}
 	writeJSON(w, http.StatusOK, map[string]any{
 		"your_turn":       yourTurn,
 		"waiting":         waiting,
 		"done":            done,
 		"reward_requests": reqs,
+		"pack_requests":   packs,
 	})
 }
 

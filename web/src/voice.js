@@ -28,6 +28,18 @@ export function errorLine(err) {
       return 'That drawing did not save. Try again?'
     case 'not_your_turn':
       return 'Not your turn yet, dost.'
+    case 'ai_off':
+      return 'Theme packs are not set up on the server yet.'
+    case 'bad_theme':
+      return 'Type a theme of 2 to 40 characters.'
+    case 'too_many_packs':
+      return 'Two packs a day, dost. Come back tomorrow!'
+    case 'pack_too_small':
+      return 'A pack needs at least 10 items.'
+    case 'pack_not_in_preview':
+      return 'This pack was already answered.'
+    case 'bad_pack':
+      return 'That deck is not available.'
     case 'nudged_recently':
       return 'Already nudged. Give your dost a few hours.'
     case 'cannot_nudge':
@@ -64,6 +76,18 @@ export function errorLine(err) {
       return 'That drawing did not save. Try again?'
     case 'not_your_turn':
       return 'Not your turn yet, dost.'
+    case 'ai_off':
+      return 'Theme packs are not set up on the server yet.'
+    case 'bad_theme':
+      return 'Type a theme of 2 to 40 characters.'
+    case 'too_many_packs':
+      return 'Two packs a day, dost. Come back tomorrow!'
+    case 'pack_too_small':
+      return 'A pack needs at least 10 items.'
+    case 'pack_not_in_preview':
+      return 'This pack was already answered.'
+    case 'bad_pack':
+      return 'That deck is not available.'
     case 'nudged_recently':
       return 'Already nudged. Give your dost a few hours.'
     case 'cannot_nudge':

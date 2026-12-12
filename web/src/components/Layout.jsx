@@ -10,7 +10,7 @@ import { BackIcon, CloseIcon, GiftIcon, HomeIcon, InboxIcon, InfoIcon, PacksIcon
 export default function Layout({ tabs = true }) {
   const { me } = useAuth()
   const { inbox, coupons } = useData()
-  const count = inbox?.your_turn.length || 0
+  const count = (inbox?.your_turn.length || 0) + (inbox?.pack_requests?.length || 0)
   const rewardsCount = (inbox?.reward_requests || []).filter((q) => !q.mine).length + (coupons?.i_owe.length || 0)
 
   return (

@@ -98,8 +98,8 @@ func TestQuietHoursAndLimit(t *testing.T) {
 		t.Fatalf("bad time accepted")
 	}
 
-	// 5 challenges in a row: 4 alerts now, the fifth waits.
-	for i := 0; i < 5; i++ {
+	// One more challenge than the limit: the last one waits.
+	for i := 0; i < notifier.MaxPerHour+1; i++ {
 		e.send(v, twoTruths(rID, 0))
 	}
 	if n := len(f.take("https://push.example/r")); n != notifier.MaxPerHour {

@@ -12,6 +12,7 @@ import (
 	"strings"
 	"time"
 
+	"dost/internal/ai"
 	"dost/internal/notifier"
 )
 
@@ -22,6 +23,10 @@ type Server struct {
 	BaseURL string
 	// SecureCookie marks the session cookie Secure. Turn off only for local http dev.
 	SecureCookie bool
+	// AI writes theme packs; nil turns packs off.
+	AI ai.Generator
+	// SyncAI cooks packs inside the request (tests) instead of in the background.
+	SyncAI bool
 	// Notify sends push alerts; nil turns alerts off.
 	Notify *notifier.Notifier
 	// VAPIDPublic is the public push key handed to browsers.
@@ -65,6 +70,12 @@ func (s *Server) Handler() http.Handler {
 	mux.Handle("POST /api/challenges/{id}/move", s.auth(s.handleMove))
 	mux.Handle("POST /api/drawings", s.auth(s.handleUploadDrawing))
 	mux.Handle("POST /api/challenges/{id}/nudge", s.auth(s.handleNudge))
+	mux.Handle("GET /api/friends/{id}/packs", s.auth(s.handlePacks))
+	mux.Handle("POST /api/friends/{id}/packs", s.auth(s.handleCreatePack))
+	mux.Handle("GET /api/packs/{id}", s.auth(s.handleGetPack))
+	mux.Handle("POST /api/packs/{id}/items/{item}/remove", s.auth(s.handleRemovePackItem))
+	mux.Handle("POST /api/packs/{id}/approve", s.auth(s.handleApprovePack))
+	mux.Handle("POST /api/packs/{id}/reject", s.auth(s.handleRejectPack))
 	mux.Handle("GET /api/push/key", s.auth(s.handlePushKey))
 	mux.Handle("POST /api/push/subscribe", s.auth(s.handleSubscribe))
 	mux.Handle("DELETE /api/push/subscribe", s.auth(s.handleUnsubscribe))

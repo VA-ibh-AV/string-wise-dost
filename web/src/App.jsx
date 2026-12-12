@@ -9,7 +9,7 @@ import Home from './pages/Home.jsx'
 import Inbox from './pages/Inbox.jsx'
 import Rewards from './pages/Rewards.jsx'
 import Profile from './pages/Profile.jsx'
-import Packs from './pages/Packs.jsx'
+import Packs, { NewPack, PackPage } from './pages/Packs.jsx'
 import PickFriend from './pages/PickFriend.jsx'
 import PickGame from './pages/PickGame.jsx'
 import NewChallenge from './pages/NewChallenge.jsx'
@@ -70,6 +70,8 @@ export default function App() {
             <Route path="play/game" element={<PickGame />} />
             <Route path="new/:game" element={<NewChallenge />} />
             <Route path="c/:id" element={<Challenge />} />
+            <Route path="packs/new" element={<NewPack />} />
+            <Route path="packs/:id" element={<PackPage />} />
           </Route>
         </Route>
         <Route path="*" element={<Navigate to="/" replace />} />

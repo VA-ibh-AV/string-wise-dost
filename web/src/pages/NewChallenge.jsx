@@ -15,11 +15,12 @@ export default function NewChallenge() {
   const { game: slug } = useParams()
   const game = gameBySlug[slug]
   const play = PLAY[slug]
-  const [params] = useSearchParams()
+  const [params, setParams] = useSearchParams()
   const navigate = useNavigate()
   const { refresh } = useData()
   const friendId = Number(params.get('friend')) || 0
   const invite = params.get('invite') === '1'
+  const pack = Number(params.get('pack')) || 0
 
   const [friend, setFriend] = useState(null)
   const [move, setMove] = useState({ ready: false })
@@ -98,8 +99,23 @@ export default function NewChallenge() {
         </p>
       </div>
 
+      {PACK_GAMES.has(game.slug) && friendId > 0 && (
+        <DeckPicker
+          game={game.slug}
+          friendId={friendId}
+          pack={pack}
+          onPick={(id) => {
+            const next = new URLSearchParams(params)
+            if (id) next.set('pack', id)
+            else next.delete('pack')
+            setMove({ ready: false })
+            setParams(next, { replace: true })
+          }}
+        />
+      )}
+
       <Shake trigger={shake}>
-        <Make game={game.slug} friendId={friendId} onChange={setMove} />
+        <Make key={pack} game={game.slug} friendId={friendId} pack={pack} onChange={setMove} />
       </Shake>
 
       {error && (
@@ -117,6 +133,36 @@ export default function NewChallenge() {
 
       <GuideSheet game={guide} onClose={() => setGuide(null)} />
     </main>
+  )
+}
+
+const PACK_GAMES = new Set(['scribble', 'emoji_guess', 'would_you_rather', 'know_me'])
+
+// DeckPicker: Classic or one of the pair's approved theme packs, plus a
+// link to make a new one.
+function DeckPicker({ game, friendId, pack, onPick }) {
+  const navigate = useNavigate()
+  const [packs, setPacks] = useState([])
+  useEffect(() => {
+    api
+      .packs(friendId, game)
+      .then((r) => setPacks(r.packs.filter((p) => p.status === 'approved')))
+      .catch(() => setPacks([]))
+  }, [friendId, game])
+  return (
+    <div className="deck-row" role="radiogroup" aria-label="Deck">
+      <button type="button" role="radio" aria-checked={!pack} className={`deck-chip${!pack ? ' selected' : ''}`} onClick={() => onPick(0)}>
+        Classic
+      </button>
+      {packs.map((p) => (
+        <button key={p.id} type="button" role="radio" aria-checked={pack === p.id} className={`deck-chip${pack === p.id ? ' selected' : ''}`} onClick={() => onPick(p.id)}>
+          {p.theme}
+        </button>
+      ))}
+      <button type="button" className="deck-chip deck-new" onClick={() => navigate(`/packs/new?game=${game}&friend=${friendId}`)}>
+        + New theme pack
+      </button>
+    </div>
   )
 }
 

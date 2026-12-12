@@ -1766,3 +1766,97 @@ textarea.input {
 .help-list li {
   margin-bottom: 6px;
 }
+
+/* ---- theme packs ---- */
+.deck-row {
+  display: flex;
+  gap: 8px;
+  overflow-x: auto;
+  margin: 0 -20px;
+  padding: 0 20px 2px;
+  scrollbar-width: none;
+}
+.deck-row::-webkit-scrollbar {
+  display: none;
+}
+.deck-chip {
+  flex: none;
+  height: 36px;
+  padding: 0 14px;
+  border-radius: 999px;
+  border: 1px solid var(--line-2);
+  background: var(--surface);
+  color: var(--text);
+  font: 600 14px var(--font-body);
+  cursor: pointer;
+}
+.deck-chip.selected {
+  background: var(--text);
+  border-color: var(--text);
+  color: var(--surface);
+}
+.deck-new {
+  border-style: dashed;
+  color: var(--violet);
+}
+.pack-games {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+.pack-game {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 56px;
+  padding: 10px 12px;
+  border: 2px solid transparent;
+  border-radius: 16px;
+  color: var(--text);
+  font: 600 14px var(--font-body);
+  text-align: left;
+  cursor: pointer;
+}
+.pack-game svg {
+  flex: none;
+  width: 22px;
+  height: 22px;
+}
+.pack-game.selected {
+  border-color: var(--text);
+}
+.pack-items {
+  margin: 0;
+  padding: 4px 16px;
+  list-style: none;
+  border-radius: 18px;
+  background: var(--surface);
+}
+.pack-items li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 48px;
+  padding: 8px 0;
+  border-bottom: 1px solid var(--line);
+  color: var(--text);
+  font-size: 15px;
+}
+.pack-items li:last-child {
+  border-bottom: 0;
+}
+.cooking {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  padding: 40px 0 0;
+}
+.cooking-pot {
+  font-size: 72px;
+  line-height: 1;
+}
+.pack-items .grow {
+  flex: 1;
+  min-width: 0;
+}

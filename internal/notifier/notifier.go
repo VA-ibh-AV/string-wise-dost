@@ -32,8 +32,9 @@ const (
 var Types = []string{TypeYourTurn, TypeResult, TypeNudge, TypeDare, TypeApproval, TypeCoupon}
 
 // MaxPerHour is how many alerts one player gets in an hour before the
-// rest wait for a summary.
-const MaxPerHour = 4
+// rest wait for a summary. High enough for two friends playing back and
+// forth; it only stops a flood.
+const MaxPerHour = 20
 
 // Action is an alert button. Chrome shows at most two.
 type Action struct {
@@ -269,8 +270,10 @@ func (n *Notifier) send(ctx context.Context, userID int64, subs []Subscription, 
 			firstErr = err
 		}
 	}
-	if _, err := n.DB.ExecContext(ctx, `INSERT INTO notify_log (user_id, sent_at) VALUES (?, ?)`, userID, now.Unix()); err != nil {
-		return err
+	if a.Kind != typeTest { // test alerts do not count toward the limit
+		if _, err := n.DB.ExecContext(ctx, `INSERT INTO notify_log (user_id, sent_at) VALUES (?, ?)`, userID, now.Unix()); err != nil {
+			return err
+		}
 	}
 	return firstErr
 }

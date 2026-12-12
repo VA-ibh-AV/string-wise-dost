@@ -93,7 +93,12 @@ export default function Home() {
           </section>
 
           <section className="section">
-            <h2 className="h-section">Games</h2>
+            <div className="section-head">
+              <h2 className="h-section">Games</h2>
+              <Link to="/packs" className="only-mobile">
+                Theme packs
+              </Link>
+            </div>
             <div className="games-row only-mobile">
               {GAMES.map((g) => (
                 <GameCard key={g.slug} game={g} size="small" soon={!isPlayable(g)} onPick={pickGame} />

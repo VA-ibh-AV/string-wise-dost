@@ -135,7 +135,7 @@ const twoTruths = {
 const MAX_QUESTION = 80
 const MAX_OPTION = 40
 
-function QuestionMake({ game, friendId, count, onChange }) {
+function QuestionMake({ game, friendId, pack, count, onChange }) {
   const [deck, setDeck] = useState([]) // prompts on offer
   const [at, setAt] = useState(0)
   const [seen, setSeen] = useState([]) // ids already shown, for Shuffle
@@ -147,7 +147,7 @@ function QuestionMake({ game, friendId, count, onChange }) {
 
   async function load(skip) {
     try {
-      const r = await api.prompts(game, friendId, skip)
+      const r = await api.prompts(game, friendId, skip, pack)
       if (r.prompts.length === 0 && skip.length) return load([]) // deck ran out: start over
       setDeck(r.prompts)
       setAt(0)
@@ -159,7 +159,7 @@ function QuestionMake({ game, friendId, count, onChange }) {
   useEffect(() => {
     load([])
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [game, friendId])
+  }, [game, friendId, pack])
 
   const current = deck[at]
   useEffect(() => {
@@ -376,14 +376,14 @@ const rps = {
 // ---- Scribble and Emoji Guess ----
 
 // WordPick: choose 1 of 3 words or titles from the deck.
-function WordPick({ game, friendId, value, onPick }) {
+function WordPick({ game, friendId, pack, value, onPick }) {
   const [deck, setDeck] = useState([])
   const [error, setError] = useState('')
   const [seen, setSeen] = useState([])
   const load = useCallback(
     async (skip) => {
       try {
-        const r = await api.prompts(game, friendId, skip)
+        const r = await api.prompts(game, friendId, skip, pack)
         if (r.prompts.length === 0 && skip.length) return load([])
         setDeck(r.prompts)
         setSeen((s) => [...s, ...r.prompts.map((p) => p.id)])
@@ -391,7 +391,7 @@ function WordPick({ game, friendId, value, onPick }) {
         setError(errorLine(e))
       }
     },
-    [game, friendId],
+    [game, friendId, pack],
   )
   useEffect(() => {
     load([])
@@ -423,7 +423,7 @@ function WordPick({ game, friendId, value, onPick }) {
   )
 }
 
-function ScribbleMake({ game, friendId, onChange }) {
+function ScribbleMake({ game, friendId, pack, onChange }) {
   const [word, setWord] = useState(null)
   const [strokes, setStrokes] = useState(0)
   const canvas = useRef(null)
@@ -438,7 +438,7 @@ function ScribbleMake({ game, friendId, onChange }) {
       },
     })
   }, [word, strokes, onChange])
-  if (!word) return <WordPick game={game} friendId={friendId} value={word} onPick={setWord} />
+  if (!word) return <WordPick game={game} friendId={friendId} pack={pack} value={word} onPick={setWord} />
   return (
     <div className="stack">
       <div className="to-pill">
@@ -459,7 +459,7 @@ function ScribbleMake({ game, friendId, onChange }) {
 
 const EMOJI_KEYS = ['😀', '😂', '😍', '😭', '😡', '😱', '🤔', '😎', '❤️', '💔', '🔥', '⭐', '🎬', '🎵', '💃', '🕺', '👑', '🔫', '🚂', '✈️', '🏏', '🏆', '🌧️', '🌙', '👨', '👩', '👶', '👴', '🐴', '🐘', '🏠', '💰']
 
-function EmojiMake({ game, friendId, onChange }) {
+function EmojiMake({ game, friendId, pack, onChange }) {
   const [title, setTitle] = useState(null)
   const [emojis, setEmojis] = useState('')
   const hasLetters = /[\p{L}\p{N}]/u.test(emojis)
@@ -470,7 +470,7 @@ function EmojiMake({ game, friendId, onChange }) {
       answer: null,
     })
   }, [title, emojis, hasLetters, onChange])
-  if (!title) return <WordPick game={game} friendId={friendId} value={title} onPick={setTitle} />
+  if (!title) return <WordPick game={game} friendId={friendId} pack={pack} value={title} onPick={setTitle} />
   return (
     <div className="stack">
       <div className="to-pill">

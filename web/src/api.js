@@ -59,9 +59,10 @@ export const api = {
   feed: () => request('GET', '/api/feed'),
   react: (id, kind) => request('POST', `/api/moments/${id}/react`, { kind }),
 
-  prompts: (game, friendId, skip = []) => {
+  prompts: (game, friendId, skip = [], pack = 0) => {
     const q = new URLSearchParams({ game })
     if (friendId) q.set('friend', friendId)
+    if (pack) q.set('pack', pack)
     skip.forEach((id) => q.append('skip', id))
     return request('GET', `/api/prompts?${q}`)
   },
@@ -70,6 +71,13 @@ export const api = {
   removeReward: (id) => request('POST', `/api/rewards/${id}/remove`),
   approveReward: (id) => request('POST', `/api/rewards/${id}/approve`),
   rejectReward: (id) => request('POST', `/api/rewards/${id}/reject`),
+
+  packs: (friendId, game = '') => request('GET', `/api/friends/${friendId}/packs${game ? `?game=${game}` : ''}`),
+  createPack: (friendId, game, theme) => request('POST', `/api/friends/${friendId}/packs`, { game, theme }),
+  pack: (id) => request('GET', `/api/packs/${id}`),
+  removePackItem: (id, item) => request('POST', `/api/packs/${id}/items/${item}/remove`),
+  approvePack: (id) => request('POST', `/api/packs/${id}/approve`),
+  rejectPack: (id) => request('POST', `/api/packs/${id}/reject`),
 
   pushKey: () => request('GET', '/api/push/key'),
   pushSubscribe: (sub) => request('POST', '/api/push/subscribe', sub),
