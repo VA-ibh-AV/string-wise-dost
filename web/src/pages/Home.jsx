@@ -1,3 +1,4 @@
+import Logo from '../kit/Logo.jsx'
 import { useEffect, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { api } from '../api.js'
@@ -24,7 +25,7 @@ export default function Home() {
     <main className="page">
       {/* Mobile header: logo, credits, avatar */}
       <header className="app-header only-mobile">
-        <span className="logo">dost</span>
+        <span className="logo"><Logo /></span>
         <div className="row">
           <Link to="/rewards" aria-label={`${me.credits} credits`}>
             <CreditPill value={me.credits} />

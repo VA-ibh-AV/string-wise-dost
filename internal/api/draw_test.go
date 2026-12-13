@@ -2,6 +2,7 @@ package api
 
 import (
 	"bytes"
+	"dost/internal/credits"
 	"encoding/json"
 	"fmt"
 	"net/http"
@@ -99,7 +100,7 @@ func TestScribble(t *testing.T) {
 	if st != 200 || res["result"] != "won" {
 		t.Fatalf("respond: %d %v", st, res)
 	}
-	if got := e.credits(v) - vBefore; got != 5 {
+	if got := e.credits(v) - vBefore; got != credits.Guessed {
 		t.Fatalf("drawer earned %d", got)
 	}
 }
@@ -178,7 +179,7 @@ func TestTicTacToe(t *testing.T) {
 	if st != 200 || res["status"] != "finished" || res["result"] != "won" {
 		t.Fatalf("winning move: %d %v", st, res)
 	}
-	if got := e.credits(v) - vBefore; got != 10 {
+	if got := e.credits(v) - vBefore; got != credits.WinH2H {
 		t.Fatalf("winner earned %d", got)
 	}
 	if st, _ := move(r, id, 5); st != 409 {

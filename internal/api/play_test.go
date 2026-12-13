@@ -1,6 +1,7 @@
 package api
 
 import (
+	"dost/internal/credits"
 	"fmt"
 	"net/http"
 	"strings"
@@ -47,8 +48,8 @@ func TestTwoTruthsFooled(t *testing.T) {
 		t.Fatalf("create: %d %v", st, out)
 	}
 	id := int64(out["id"].(float64))
-	// Send +2, first game of the day +5.
-	if c := e.credits(v); c != 7 {
+	// Sending earns nothing; the first game of the day +1.
+	if c := e.credits(v); c != credits.FirstGame {
 		t.Fatalf("sender credits after send: %d", c)
 	}
 
@@ -84,8 +85,8 @@ func TestTwoTruthsFooled(t *testing.T) {
 		t.Fatalf("answer not revealed after finish: %v", res)
 	}
 	cr := res["credits"].(map[string]any)
-	// Rohan: answer +2, first game +5. Vaibhav: send 2 + first 5 + fooled 10.
-	if cr["me"].(float64) != 7 || cr["friend"].(float64) != 17 {
+	// Rohan: first game +1. Vaibhav: first game +1, fooled +3.
+	if cr["me"].(float64) != credits.FirstGame || cr["friend"].(float64) != credits.FirstGame+credits.FooledYou {
 		t.Fatalf("result credits: %v", cr)
 	}
 	m := res["moment"].(map[string]any)
@@ -117,7 +118,7 @@ func TestTwoTruthsFooled(t *testing.T) {
 
 	// A second game today earns no first-game bonus.
 	e.do(v, "POST", "/api/challenges", twoTruths(rID, 0))
-	if c := e.credits(v); c != 17+2 {
+	if c := e.credits(v); c != credits.FirstGame+credits.FooledYou {
 		t.Fatalf("sender credits after second send: %d", c)
 	}
 }
@@ -131,7 +132,7 @@ func TestTwoTruthsCaught(t *testing.T) {
 	if res["won"] != true {
 		t.Fatalf("right guess not a win: %v", res)
 	}
-	if c := e.credits(r); c != 2+5+10 {
+	if c := e.credits(r); c != credits.FirstGame+credits.GuessRight {
 		t.Fatalf("responder credits: %d", c)
 	}
 	if m := res["moment"].(map[string]any); m["kind"] != "caught_lie" || m["line"] == "" {
@@ -226,15 +227,20 @@ func TestCoupons(t *testing.T) {
 		t.Fatalf("coupon created despite refusal: %v", cs)
 	}
 
-	// Earn: Vaibhav sends (7), Rohan guesses right (17).
+	// Earn: Vaibhav sends (1), Rohan guesses right (4). Not enough for a cookie yet.
 	_, out := e.do(v, "POST", "/api/challenges", twoTruths(rID, 0))
 	e.do(r, "POST", fmt.Sprintf("/api/challenges/%d/respond", int64(out["id"].(float64))), map[string]any{"response": 0})
+	if st, _ := e.do(r, "POST", "/api/coupons", map[string]any{"friend_id": vID, "reward_id": 1}); st != 409 {
+		t.Fatalf("cookie after one win: %d", st)
+	}
+	// Many games later: both have 30.
+	e.srv.DB.Exec(`UPDATE users SET credits = 30`)
 
 	// Rohan redeems a cookie from Vaibhav.
 	if st, out := e.do(r, "POST", "/api/coupons", map[string]any{"friend_id": vID, "reward_id": 1}); st != 201 {
 		t.Fatalf("redeem cookie: %d %v", st, out)
 	}
-	if c := e.credits(r); c != 7 {
+	if c := e.credits(r); c != 30-credits.MinCost {
 		t.Fatalf("rohan credits after cookie: %d", c)
 	}
 	_, cs = e.do(v, "GET", "/api/coupons", nil)
@@ -255,11 +261,14 @@ func TestCoupons(t *testing.T) {
 		t.Fatalf("done: %d", st)
 	}
 
-	// Vaibhav (7 credits) dares Rohan for 5; Rohan skips for half (3).
-	if st, _ := e.do(v, "POST", "/api/coupons", map[string]any{"friend_id": rID, "reward_id": 2, "note": "", "cost": 5}); st != 400 {
+	// Vaibhav (30 credits) dares Rohan for 20; Rohan (10) skips for half (10).
+	if st, _ := e.do(v, "POST", "/api/coupons", map[string]any{"friend_id": rID, "reward_id": 2, "note": "", "cost": 20}); st != 400 {
 		t.Fatalf("empty dare accepted: %d", st)
 	}
-	st, out := e.do(v, "POST", "/api/coupons", map[string]any{"friend_id": rID, "reward_id": 2, "note": "Sing in the standup", "cost": 5})
+	if st, _ := e.do(v, "POST", "/api/coupons", map[string]any{"friend_id": rID, "reward_id": 2, "note": "Cheap dare", "cost": 5}); st != 400 {
+		t.Fatalf("dare under 20 accepted: %d", st)
+	}
+	st, out := e.do(v, "POST", "/api/coupons", map[string]any{"friend_id": rID, "reward_id": 2, "note": "Sing in the standup", "cost": 20})
 	if st != 201 {
 		t.Fatalf("dare: %d %v", st, out)
 	}
@@ -267,18 +276,18 @@ func TestCoupons(t *testing.T) {
 	if st, _ := e.do(r, "POST", fmt.Sprintf("/api/coupons/%d/skip", dareID), nil); st != 204 {
 		t.Fatalf("skip: %d", st)
 	}
-	if c := e.credits(r); c != 7-3 {
+	if c := e.credits(r); c != 0 {
 		t.Fatalf("rohan credits after skip: %d", c)
 	}
-	if c := e.credits(v); c != 7-5 {
+	if c := e.credits(v); c != 30-20 {
 		t.Fatalf("vaibhav credits after dare: %d", c)
 	}
 	_, hist := e.do(r, "GET", "/api/credits/history", nil)
-	if n := len(hist["history"].([]any)); n != 5 { // answer, first game, right guess, redeem, skip
+	if n := len(hist["history"].([]any)); n != 4 { // first game, right guess, redeem, skip
 		t.Fatalf("rohan ledger rows: %d", n)
 	}
 	_, me := e.do(r, "GET", "/api/me", nil)
-	if me["credits_week"].(float64) != 17 {
+	if me["credits_week"].(float64) != credits.FirstGame+credits.GuessRight {
 		t.Fatalf("credits_week: %v", me["credits_week"])
 	}
 	_, rw := e.do(r, "GET", fmt.Sprintf("/api/friends/%d/rewards", vID), nil)

@@ -2,6 +2,7 @@ package api
 
 import (
 	"context"
+	"dost/internal/credits"
 	"fmt"
 	"net/http"
 	"os"
@@ -59,8 +60,8 @@ func TestStreaks(t *testing.T) {
 	if s := streakOf(e, v); s["days"] != 7.0 {
 		t.Fatalf("day 7: %v", s)
 	}
-	// 6 sends at +2 each, plus 6 first-games of the day at +5, plus the 7-day bonus.
-	if got, want := e.credits(v)-before, 6*2+6*5+streaks.Bonus; got != want {
+	// 6 first games of the day, plus the 7-day bonus (sending earns nothing).
+	if got, want := e.credits(v)-before, 6*credits.FirstGame+streaks.Bonus; got != want {
 		t.Fatalf("credits over the week: +%d, want +%d", got, want)
 	}
 	var bonuses int

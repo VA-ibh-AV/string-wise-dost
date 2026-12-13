@@ -159,12 +159,16 @@ func TestNudge(t *testing.T) {
 func TestRewardAndCouponAlerts(t *testing.T) {
 	e, f, v, r, vID, rID := pushEnv(t)
 	e.do(v, "POST", fmt.Sprintf("/api/friends/%d/rewards", rID), map[string]any{"name": "Samosa run", "cost": 25})
+	if st, _ := e.do(v, "POST", fmt.Sprintf("/api/friends/%d/rewards", rID), map[string]any{"name": "Chai", "cost": 10}); st != 400 {
+		t.Fatalf("reward under 20 accepted: %d", st)
+	}
 	if got := f.take("https://push.example/r"); len(got) != 1 || got[0].Kind != "approval" {
 		t.Fatalf("approval alert: %+v", got)
 	}
 	// Rohan earns credits, then redeems a cookie: Vaibhav owes it.
 	id := e.send(v, twoTruths(rID, 2))
 	e.respond(r, id, 2)
+	e.srv.DB.Exec(`UPDATE users SET credits = 30`)
 	f.take("https://push.example/v")
 	if st, out := e.do(r, "POST", "/api/coupons", map[string]any{"friend_id": vID, "reward_id": 1}); st != 201 {
 		t.Fatalf("redeem: %d %v", st, out)

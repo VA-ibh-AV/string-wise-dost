@@ -1,3 +1,4 @@
+import Logo from '../kit/Logo.jsx'
 import { useEffect, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { api } from '../api.js'
@@ -48,7 +49,7 @@ export default function Invite() {
     return (
       <main className="auth-screen">
         <div className="auth-card">
-          <div className="logo logo-big">dost</div>
+          <div className="logo logo-big"><Logo /></div>
           <p className="auth-lead">You are already logged in as {me.name}.</p>
           <p className="muted">This invite is for a new player. Send the link to the friend it was meant for.</p>
           <Link to="/" className="btn btn-primary btn-block">
@@ -62,7 +63,7 @@ export default function Invite() {
   return (
     <main className="auth-screen">
       <div className="auth-card">
-        <div className="logo logo-big">dost</div>
+        <div className="logo logo-big"><Logo /></div>
         {loadError ? (
           <>
             <p className="auth-lead">{loadError}</p>

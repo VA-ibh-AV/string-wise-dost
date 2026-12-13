@@ -1,3 +1,4 @@
+import Logo from "../kit/Logo.jsx";
 import { useEffect, useState } from "react";
 import { AnimatePresence, motion } from "motion/react";
 import { api } from "../api.js";
@@ -19,7 +20,7 @@ function Welcome() {
       animate={{ y: 0, opacity: 1 }}
       transition={{ type: "spring", stiffness: 260, damping: 9 }}
     >
-      dost
+      <Logo />
     </motion.span>
   );
 }
@@ -155,7 +156,7 @@ function Rewards({ friend }) {
         animate={{ rotateY: [0, 0, 180, 180, 360] }}
         transition={loop(4, { times: [0, 0.2, 0.32, 0.85, 1] })}
       >
-        <span className="tut-coupon-face">🍪 Cookie · 10</span>
+        <span className="tut-coupon-face">🍪 Cookie · 20</span>
         <span className="tut-coupon-back">
           Udhaar baaki:
           <br />
@@ -185,7 +186,7 @@ const SCREENS = [
   {
     Art: Credits,
     line: "Kheliye, jeetiye, credits kamaiye.",
-    sub: "Send, answer and win to earn credits.",
+    sub: "Win games to earn credits. A cookie takes about 6 wins.",
   },
   {
     Art: Rewards,

@@ -1,6 +1,7 @@
 package api
 
 import (
+	"dost/internal/credits"
 	"fmt"
 	"net/http"
 	"testing"
@@ -62,8 +63,8 @@ func TestPromptsAndWouldYouRather(t *testing.T) {
 	if st != 200 || res["result"] != "won" {
 		t.Fatalf("respond: %d %v", st, res)
 	}
-	// Answer +2, first game +5, right guess +10.
-	if got := e.credits(r) - before; got != 17 {
+	// First game of the day +1, right guess +3.
+	if got := e.credits(r) - before; got != credits.FirstGame+credits.GuessRight {
 		t.Fatalf("responder earned %d", got)
 	}
 	_, ch = e.do(v, "GET", fmt.Sprintf("/api/challenges/%d", id), nil)
@@ -127,25 +128,25 @@ func TestRPS(t *testing.T) {
 	if st != 200 || res["result"] != "lost" {
 		t.Fatalf("respond: %d %v", st, res)
 	}
-	if got := e.credits(v) - vBefore; got != 10 {
+	if got := e.credits(v) - vBefore; got != credits.WinH2H {
 		t.Fatalf("winner earned %d", got)
 	}
 	if m := res["moment"].(map[string]any); m["kind"] != "h2h_loss" || m["caption"] != "You lost Rock Paper Scissors" {
 		t.Fatalf("moment: %v", m)
 	}
 
-	// Tie: +3 each.
+	// Tie: +1 each.
 	id = e.send(v, rps("paper"))
 	vBefore, rBefore := e.credits(v), e.credits(r)
 	st, res = e.respond(r, id, "paper")
 	if st != 200 || res["result"] != "tie" {
 		t.Fatalf("tie: %d %v", st, res)
 	}
-	if dv, dr := e.credits(v)-vBefore, e.credits(r)-rBefore; dv != 3 || dr != 5 { // responder also +2 for answering
+	if dv, dr := e.credits(v)-vBefore, e.credits(r)-rBefore; dv != credits.TieH2H || dr != credits.TieH2H {
 		t.Fatalf("tie credits: %d %d", dv, dr)
 	}
-	// Tiles count the whole challenge: answer or send +2, tie +3.
-	if c := res["credits"].(map[string]any); c["me"] != 5.0 || c["friend"] != 5.0 {
+	// Tiles count the whole challenge: just the tie (not the first game today).
+	if c := res["credits"].(map[string]any); c["me"] != float64(credits.TieH2H) || c["friend"] != float64(credits.TieH2H) {
 		t.Fatalf("tie tiles: %v", c)
 	}
 }

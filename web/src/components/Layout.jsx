@@ -1,3 +1,4 @@
+import Logo from '../kit/Logo.jsx'
 import { Link, NavLink, Outlet } from 'react-router-dom'
 import { useAuth } from '../App.jsx'
 import { useData } from '../data.jsx'
@@ -16,8 +17,8 @@ export default function Layout({ tabs = true }) {
   return (
     <div className={`shell${tabs ? '' : ' no-tabs'}`}>
       <nav className="side-menu" aria-label="Main">
-        <Link to="/" className="logo">
-          dost
+        <Link to="/" className="logo" aria-label="Dost home">
+          <Logo />
         </Link>
         <NavLink to="/" end className="side-link">
           <HomeIcon size={22} />

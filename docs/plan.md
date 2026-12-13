@@ -128,18 +128,18 @@ Credits work like arcade tokens. You earn them by playing and spend them on rewa
 
 ### Earning
 
-These are the starting amounts; they can be tuned later from real play.
+Credits come mostly from winning. Every reward and dare costs at least 20 credits (the Cookie too), so a reward takes about 6 wins. The amounts were lowered on 2026-12-13, with a fresh start for all balances.
 
 | Event | Credits |
 | --- | --- |
-| Send a challenge | +2 |
-| Answer a challenge | +2 |
-| Guess right in a guessing game | +10 |
-| Fool your friend in Two Truths and a Lie | +10 |
-| Friend guesses your drawing or emojis | +5 |
-| Win Rock Paper Scissors or Tic-tac-toe | +10 |
-| Tie or draw in a head-to-head game | +3 each |
-| First game of the day | +5 |
+| Send or answer a challenge | 0 |
+| Guess right in a guessing game | +3 |
+| Fool your friend in Two Truths and a Lie | +3 |
+| Friend guesses your drawing or emojis | +2 each |
+| Win Rock Paper Scissors or Tic-tac-toe | +3 |
+| Tie or draw in a head-to-head game | +1 each |
+| First game of the day | +1 |
+| Every 7th day of a streak | +5 each |
 
 ### Rewards
 
@@ -147,7 +147,7 @@ Every pair of friends has its own reward list. It starts with two built-in rewar
 
 | Reward | Cost | Comes from |
 | --- | --- | --- |
-| Cookie | 10 credits | Built in |
+| Cookie | 20 credits | Built in |
 | Request a dare | Set by whoever writes the dare | Built in |
 | Get up | 40 credits | Example of a reward you add |
 

@@ -350,7 +350,7 @@ function Result({ ch, justPlayed }) {
       {justPlayed && ch.streak?.today && ch.streak.days >= 2 && (
         <PopIn className="streak-banner">
           🔥 {ch.streak.days} din ki streak!
-          {ch.streak.days % 7 === 0 && <span> +10 credits each</span>}
+          {ch.streak.days % 7 === 0 && <span> +5 credits each</span>}
         </PopIn>
       )}
 

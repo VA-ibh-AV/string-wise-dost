@@ -70,7 +70,7 @@ export function errorLine(err) {
     case 'bad_dare':
       return 'Write the dare first (up to 140 characters).'
     case 'bad_cost':
-      return 'Set a cost of at least 1 credit.'
+      return 'Set a cost of at least 20 credits.'
     case 'drawing_too_big':
       return 'That drawing is too big to send. Try fewer strokes.'
     case 'bad_drawing':

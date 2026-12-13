@@ -190,7 +190,7 @@ export const GUIDE_ART = {
         tone="violet"
       />
     ),
-    () => <Coins text="+10" />,
+    () => <Coins text="+3" />,
   ],
   scribble: [
     () => <Kite />,
@@ -200,7 +200,7 @@ export const GUIDE_ART = {
         <Rows labels={["Kite", "Diya", "Mango", "Bus"]} hit={0} tag="✓" />
       </div>
     ),
-    () => <Pair text="+5" />,
+    () => <Pair text="+2" />,
   ],
   emoji_guess: [
     () => (
@@ -234,7 +234,7 @@ export const GUIDE_ART = {
         <Rows labels={["DDLJ", "Sholay", "Lagaan", "Don"]} hit={0} tag="✓" />
       </div>
     ),
-    () => <Pair text="+5" />,
+    () => <Pair text="+2" />,
   ],
   would_you_rather: [
     () => (
@@ -276,7 +276,7 @@ export const GUIDE_ART = {
         </div>
       </div>
     ),
-    () => <Coins text="+10" />,
+    () => <Coins text="+3" />,
   ],
   know_me: [
     () => (
@@ -294,7 +294,7 @@ export const GUIDE_ART = {
         tag="✓"
       />
     ),
-    () => <Coins text="+10" />,
+    () => <Coins text="+3" />,
   ],
   rps: [
     () => (
@@ -318,7 +318,7 @@ export const GUIDE_ART = {
         <Flip face="✌️" />
       </div>
     ),
-    () => <Coins text="+10 · tie +3" />,
+    () => <Coins text="+3 · tie +1" />,
   ],
   tic_tac_toe: [
     () => <Board marks={[{ cell: 4, mark: "X", at: 0.1 }]} />,

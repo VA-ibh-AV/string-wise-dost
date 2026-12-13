@@ -16,7 +16,7 @@ import (
 )
 
 // Bonus is what each friend earns on every 7th streak day.
-const Bonus = 10
+const Bonus = 5
 
 // Every is how often the bonus is paid (days 7, 14, 21...).
 const Every = 7

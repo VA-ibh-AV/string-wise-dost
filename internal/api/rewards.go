@@ -169,7 +169,7 @@ type proposeReq struct {
 	Cost int64  `json:"cost"`
 }
 
-func validCost(c int64) bool { return c >= 1 && c <= maxRewardCost }
+func validCost(c int64) bool { return c >= credits.MinCost && c <= maxRewardCost }
 
 // handleProposeReward adds a custom reward. Proposing counts as the
 // proposer's approval; the friend approves or rejects it.
@@ -505,7 +505,7 @@ func (s *Server) handleRedeem(w http.ResponseWriter, r *http.Request) {
 			writeError(w, http.StatusBadRequest, "bad_dare")
 			return
 		}
-		if req.Cost < 1 || req.Cost > maxDareCost {
+		if req.Cost < credits.MinCost || req.Cost > maxDareCost {
 			writeError(w, http.StatusBadRequest, "bad_cost")
 			return
 		}

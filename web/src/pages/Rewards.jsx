@@ -310,7 +310,7 @@ function DareSheet({ reward, friend, credits, onClose, onSend }) {
   const [cost, setCost] = useState(20)
   const [busy, setBusy] = useState(false)
   const n = Number(cost) || 0
-  const ok = note.trim().length > 0 && n >= 1
+  const ok = note.trim().length > 0 && n >= 20
   return (
     <Sheet open={!!reward} onClose={onClose} title={`A dare for ${friend?.name || 'your dost'}`}>
       <form
@@ -329,8 +329,8 @@ function DareSheet({ reward, friend, credits, onClose, onSend }) {
           <textarea className="input" rows={3} maxLength={140} value={note} placeholder="Sing one Kishore Kumar song on a voice note." onChange={(e) => setNote(e.target.value)} />
         </label>
         <label className="field">
-          <span className="field-label">Cost in credits (they can skip by paying half)</span>
-          <input className="input" type="number" inputMode="numeric" min={1} max={10000} value={cost} onChange={(e) => setCost(e.target.value)} style={{ maxWidth: 160 }} />
+          <span className="field-label">Cost in credits, at least 20 (they can skip by paying half)</span>
+          <input className="input" type="number" inputMode="numeric" min={20} max={10000} value={cost} onChange={(e) => setCost(e.target.value)} style={{ maxWidth: 160 }} />
         </label>
         {n > credits && <p className="fact-warn">{lines.notEnough}</p>}
         <Button block type="submit" disabled={!ok || busy}>
@@ -349,10 +349,10 @@ function requestTitle(q) {
 
 function AddRewardSheet({ open, friend, onClose, onAdd }) {
   const [name, setName] = useState('')
-  const [cost, setCost] = useState(25)
+  const [cost, setCost] = useState(30)
   const [busy, setBusy] = useState(false)
   const n = Number(cost) || 0
-  const ok = name.trim().length > 0 && n >= 1
+  const ok = name.trim().length > 0 && n >= 20
   return (
     <Sheet open={open} onClose={onClose} title="Add a reward">
       <form
@@ -371,8 +371,8 @@ function AddRewardSheet({ open, friend, onClose, onAdd }) {
           <input className="input" maxLength={30} value={name} placeholder="Samosa run" onChange={(e) => setName(e.target.value)} />
         </label>
         <label className="field">
-          <span className="field-label">Cost in credits</span>
-          <input className="input" type="number" inputMode="numeric" min={1} value={cost} onChange={(e) => setCost(e.target.value)} style={{ maxWidth: 160 }} />
+          <span className="field-label">Cost in credits, at least 20 (about 6 wins)</span>
+          <input className="input" type="number" inputMode="numeric" min={20} value={cost} onChange={(e) => setCost(e.target.value)} style={{ maxWidth: 160 }} />
         </label>
         <p className="muted small">{friend?.name || 'Your dost'} approves it first. Then either of you can redeem it.</p>
         <Button block type="submit" disabled={!ok || busy}>
@@ -393,12 +393,12 @@ function EditRewardSheet({ reward, friend, onClose, onChange, onRemove }) {
         className="stack"
         onSubmit={(e) => {
           e.preventDefault()
-          if (n >= 1 && n !== reward.cost) onChange(n)
+          if (n >= 20 && n !== reward.cost) onChange(n)
         }}
       >
         <label className="field">
           <span className="field-label">New cost in credits</span>
-          <input className="input" type="number" inputMode="numeric" min={1} value={cost} onChange={(e) => setCost(e.target.value)} style={{ maxWidth: 160 }} />
+          <input className="input" type="number" inputMode="numeric" min={20} value={cost} onChange={(e) => setCost(e.target.value)} style={{ maxWidth: 160 }} />
         </label>
         <Button block type="submit" disabled={n < 1 || n === reward?.cost}>
           Ask to change the cost

@@ -10,17 +10,21 @@ import (
 	"time"
 )
 
-// Earning amounts (docs/plan.md, Earning). Tune here.
+// Earning amounts (docs/plan.md, Earning). Tune here. Credits come
+// mostly from winning: a 20-credit reward takes about 6 wins.
 const (
-	Send       = 2
-	Answer     = 2
-	GuessRight = 10
-	FooledYou  = 10
-	Guessed    = 5  // Scribble or Emoji Guess guessed right: both players
-	WinH2H     = 10 // win Rock Paper Scissors or Tic-tac-toe
-	TieH2H     = 3  // tie or draw, each
-	FirstGame  = 5
+	Send       = 0
+	Answer     = 0
+	GuessRight = 3
+	FooledYou  = 3
+	Guessed    = 2 // Scribble or Emoji Guess guessed right: both players
+	WinH2H     = 3 // win Rock Paper Scissors or Tic-tac-toe
+	TieH2H     = 1 // tie or draw, each
+	FirstGame  = 1
 )
+
+// MinCost is the lowest price of any reward or dare, the Cookie included.
+const MinCost = 20
 
 // Ledger reasons.
 const (
@@ -93,15 +97,14 @@ func dayStart(now time.Time) time.Time {
 	return time.Date(t.Year(), t.Month(), t.Day(), 0, 0, 0, 0, IST)
 }
 
-// FirstGameToday reports whether the player has not yet sent or
-// answered a challenge today (India time). Call it before adding the
-// send or answer credit.
+// FirstGameToday reports whether the player has not yet had the
+// first-game bonus today (India time).
 func FirstGameToday(ctx context.Context, q Querier, userID int64, now time.Time) (bool, error) {
 	var n int
 	err := q.QueryRowContext(ctx, `
 		SELECT COUNT(*) FROM credit_ledger
-		WHERE user_id = ? AND reason IN (?, ?) AND created_at >= ?`,
-		userID, ReasonSend, ReasonAnswer, dayStart(now).Unix()).Scan(&n)
+		WHERE user_id = ? AND reason = ? AND created_at >= ?`,
+		userID, ReasonFirstGame, dayStart(now).Unix()).Scan(&n)
 	return n == 0, err
 }
 
@@ -127,8 +130,10 @@ func ForPlay(ctx context.Context, q Querier, userID int64, reason string, challe
 		amount = Answer
 	}
 	refs := Refs{ChallengeID: challengeID}
-	if err := Add(ctx, q, userID, amount, reason, refs, now); err != nil {
-		return err
+	if amount > 0 {
+		if err := Add(ctx, q, userID, amount, reason, refs, now); err != nil {
+			return err
+		}
 	}
 	if first {
 		return Add(ctx, q, userID, FirstGame, ReasonFirstGame, refs, now)
