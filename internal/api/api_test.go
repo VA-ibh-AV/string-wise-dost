@@ -239,8 +239,13 @@ func TestSeen(t *testing.T) {
 	if st, _ := e.do(c, "POST", "/api/me/seen", seenReq{Guide: "pack_tip"}); st != 204 {
 		t.Fatalf("pack tip: %d", st)
 	}
+	for _, tour := range []string{"tour_turn", "tour_result", "tour_home"} {
+		if st, _ := e.do(c, "POST", "/api/me/seen", seenReq{Guide: tour}); st != 204 {
+			t.Fatalf("%s: %d", tour, st)
+		}
+	}
 	_, out := e.do(c, "GET", "/api/me", nil)
-	if out["tutorial_done"] != true || len(out["guides_seen"].([]any)) != 2 {
+	if out["tutorial_done"] != true || len(out["guides_seen"].([]any)) != 5 {
 		t.Fatalf("me: %v", out)
 	}
 }

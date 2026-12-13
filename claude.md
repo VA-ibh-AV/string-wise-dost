@@ -37,7 +37,7 @@ The full plan is in `docs/plan.md`. Read it before starting a new step. This fil
 
 ## Product rules (quick reference)
 
-- 2 players per game. Seven games: Two Truths and a Lie, Scribble, Emoji Guess, Would You Rather, How Well Do You Know Me, Rock Paper Scissors, Tic-tac-toe.
+- 2 players per game. Twelve games: Two Truths and a Lie, Scribble, Emoji Guess, Would You Rather, How Well Do You Know Me, Rock Paper Scissors, Tic-tac-toe, Connect Four, Bulls and Cows, Word Chain, Trivia Duel, Dialogue Duel.
 - Login: name + 4-digit PIN (bcrypt), 30-day session cookie, lock after 5 wrong PINs. Sign-up only through an invite link; the first player is created by hand.
 - Unanswered challenges expire after 24 hours.
 - Credits: earning table in the plan. Rewards per pair of friends: built-in Cookie (10) and Dare (writer sets the cost; skipping costs half), plus custom rewards that both friends must approve. No cost limits.

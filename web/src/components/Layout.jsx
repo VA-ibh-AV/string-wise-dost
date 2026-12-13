@@ -24,12 +24,12 @@ export default function Layout({ tabs = true }) {
           <HomeIcon size={22} />
           Home
         </NavLink>
-        <NavLink to="/inbox" className="side-link">
+        <NavLink to="/inbox" className="side-link" data-tour="nav-inbox">
           <InboxIcon size={22} />
           Inbox
           {count > 0 && <span className="side-count">{count}</span>}
         </NavLink>
-        <NavLink to="/rewards" className="side-link">
+        <NavLink to="/rewards" className="side-link" data-tour="nav-rewards">
           <GiftIcon size={22} />
           Rewards
           {rewardsCount > 0 && <span className="side-count">{rewardsCount}</span>}
@@ -38,7 +38,7 @@ export default function Layout({ tabs = true }) {
           <PacksIcon />
           Theme packs
         </NavLink>
-        <Link to="/profile" className="side-profile">
+        <Link to="/profile" className="side-profile" data-tour="profile">
           <Avatar person={me} size="sm" />
           <span>{me.name}</span>
         </Link>
@@ -52,11 +52,11 @@ export default function Layout({ tabs = true }) {
             <HomeIcon />
             Home
           </NavLink>
-          <NavLink to="/inbox" className="tab">
+          <NavLink to="/inbox" className="tab" data-tour="nav-inbox">
             <InboxIcon />
             {count > 0 ? `Inbox · ${count}` : 'Inbox'}
           </NavLink>
-          <NavLink to="/rewards" className="tab">
+          <NavLink to="/rewards" className="tab" data-tour="nav-rewards">
             <GiftIcon />
             {rewardsCount > 0 ? `Rewards · ${rewardsCount}` : 'Rewards'}
           </NavLink>
@@ -78,7 +78,7 @@ export function FlowHeader({ title, onBack, close, onInfo, infoLabel }) {
       </button>
       <div className="flow-title">{title}</div>
       {onInfo && (
-        <button type="button" className="icon-btn filled" aria-label={infoLabel || 'How to play'} onClick={onInfo}>
+        <button type="button" className="icon-btn filled" data-tour="info" aria-label={infoLabel || 'How to play'} onClick={onInfo}>
           <InfoIcon />
         </button>
       )}

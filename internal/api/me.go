@@ -10,6 +10,9 @@ import (
 	"dost/internal/streaks"
 )
 
+// OtherSeen are the one-time hints that are not a game's guide.
+var OtherSeen = []string{"pack_tip", "tour_turn", "tour_result", "tour_home"}
+
 // Games lists the slug of every game. Guides are tracked per slug.
 var Games = []string{
 	"two_truths",
@@ -71,8 +74,9 @@ func (s *Server) handleSeen(w http.ResponseWriter, r *http.Request) {
 	u := currentUser(r)
 	ctx := r.Context()
 
-	// Besides each game's guide, "pack_tip" is the one-time theme pack hint.
-	if req.Guide != "" && !slices.Contains(Games, req.Guide) && req.Guide != "pack_tip" {
+	// Besides each game's guide: "pack_tip" is the one-time theme pack
+	// hint, and the tour_* keys are the three walkthroughs.
+	if req.Guide != "" && !slices.Contains(Games, req.Guide) && !slices.Contains(OtherSeen, req.Guide) {
 		writeError(w, http.StatusBadRequest, "bad_game")
 		return
 	}

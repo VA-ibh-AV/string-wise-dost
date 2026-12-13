@@ -51,7 +51,7 @@ function Games() {
   return (
     <div className="tut-fan">
       {GAMES.map((g, i) => {
-        const angle = (i - (n - 1) / 2) * 13;
+        const angle = (i - (n - 1) / 2) * Math.min(13, 120 / (n - 1)); // the fan stays within 120°
         return (
           <motion.span
             key={g.slug}
@@ -177,7 +177,7 @@ const SCREENS = [
     line: "Aap apni chaal chaliye, dost free hokar jawab denge.",
     sub: "Every game is turn-based. Your dost has 24 hours to reply.",
   },
-  { Art: Games, line: "Saat games hain, jo mann kare kheliye." },
+  { Art: Games, line: `${GAMES.length} games hain, jo mann kare kheliye.` },
   {
     Art: Packs,
     line: "Apna theme dijiye, Dost 30 naye words banayega. Dost approve karein, aur deck ready!",

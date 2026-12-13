@@ -14,7 +14,8 @@ import { ClockFace, HappyFace, SadFace } from '../components/Icons.jsx'
 import { PLAY } from '../play/index.jsx'
 import Board from '../play/Board.jsx'
 import AllowAlerts from '../components/AllowAlerts.jsx'
-import { useFirstGuide } from '../tutorial/seen.js'
+import { useFirstGuide, useSeen } from '../tutorial/seen.js'
+import { RESULT_STEPS, Tour, turnSteps, useTour } from '../tutorial/Tour.jsx'
 
 // One challenge: the answer screen on your turn, a waiting screen for
 // one you sent, and the result once it is over.
@@ -104,6 +105,8 @@ function Answer({ ch, onDone }) {
   const [error, setError] = useState('')
   const [guide, setGuide] = useState(null)
   useFirstGuide(game, setGuide)
+  const { seen } = useSeen()
+  const [tourOpen, tourDone] = useTour('tour_turn', !guide && seen(game.slug))
 
   async function lockIn() {
     setBusy(true)
@@ -123,7 +126,7 @@ function Answer({ ch, onDone }) {
   return (
     <main className="page">
       <FlowHeader title={game.name} onBack={() => navigate(-1)} onInfo={() => setGuide(game)} infoLabel={`How to play ${game.name}`} />
-      <div className="to-pill">
+      <div className="to-pill" data-tour="from">
         <Avatar person={ch.from} size="sm" />
         <span className="grow">
           From <strong>{ch.from.name}</strong>
@@ -138,6 +141,7 @@ function Answer({ ch, onDone }) {
           </p>
         )}
       </div>
+      <div className="tour-group" data-tour="move">
       {play.question && <p className="question-card h-question">{play.question(ch.payload)}</p>}
       {play.Clue && <play.Clue ch={ch} />}
       {play.AnswerInput ? (
@@ -162,17 +166,19 @@ function Answer({ ch, onDone }) {
           ))}
         </div>
       )}
+      </div>
       {error && (
         <p className="form-error" role="alert">
           {error}
         </p>
       )}
-      <div className="sticky-cta">
+      <div className="sticky-cta" data-tour="lock">
         <Button block disabled={pick === null || busy} onClick={lockIn}>
           {busy ? 'Checking…' : 'Lock it in'}
         </Button>
       </div>
       <GuideSheet game={guide} onClose={() => setGuide(null)} />
+      {tourOpen && <Tour steps={turnSteps(ch.friend?.name || ch.from.name)} onDone={tourDone} />}
     </main>
   )
 }
@@ -188,6 +194,8 @@ function TttPlay({ ch, onDone }) {
   const [error, setError] = useState('')
   const [guide, setGuide] = useState(null)
   useFirstGuide(game, setGuide)
+  const { seen } = useSeen()
+  const [tourOpen, tourDone] = useTour('tour_turn', !guide && seen(game.slug))
   const mark = ch.mine ? 'X' : 'O'
 
   async function lockIn() {
@@ -209,7 +217,7 @@ function TttPlay({ ch, onDone }) {
   return (
     <main className="page">
       <FlowHeader title={game.name} onBack={() => navigate(-1)} onInfo={() => setGuide(game)} infoLabel={`How to play ${game.name}`} />
-      <div className="to-pill">
+      <div className="to-pill" data-tour="from">
         <Avatar person={ch.friend} size="sm" />
         <span className="grow">
           With <strong>{ch.friend.name}</strong> · you are {mark}
@@ -222,18 +230,21 @@ function TttPlay({ ch, onDone }) {
           Move {ch.payload.moves + 1}. Tap a free square.
         </p>
       </div>
-      <Board cells={ch.payload.cells} onPick={setCell} pending={cell} mark={mark} />
+      <div className="tour-group" data-tour="move">
+        <Board cells={ch.payload.cells} onPick={setCell} pending={cell} mark={mark} />
+      </div>
       {error && (
         <p className="form-error" role="alert">
           {error}
         </p>
       )}
-      <div className="sticky-cta">
+      <div className="sticky-cta" data-tour="lock">
         <Button block disabled={cell === null || busy} onClick={lockIn}>
           {busy ? 'Sending…' : 'Lock it in'}
         </Button>
       </div>
       <GuideSheet game={guide} onClose={() => setGuide(null)} />
+      {tourOpen && <Tour steps={turnSteps(ch.friend?.name || ch.from.name)} onDone={tourDone} />}
     </main>
   )
 }
@@ -252,6 +263,8 @@ function TurnPlay({ ch, onDone }) {
   const [error, setError] = useState('')
   const [guide, setGuide] = useState(null)
   useFirstGuide(game, setGuide)
+  const { seen } = useSeen()
+  const [tourOpen, tourDone] = useTour('tour_turn', !guide && seen(game.slug))
 
   async function submit(m = move) {
     if (!m || m.invalid) return
@@ -274,7 +287,7 @@ function TurnPlay({ ch, onDone }) {
   return (
     <main className="page">
       <FlowHeader title={game.name} onBack={() => navigate(-1)} onInfo={() => setGuide(game)} infoLabel={`How to play ${game.name}`} />
-      <div className="to-pill">
+      <div className="to-pill" data-tour="from">
         <Avatar person={ch.friend} size="sm" />
         <span className="grow">
           With <strong>{ch.friend.name}</strong>
@@ -289,18 +302,21 @@ function TurnPlay({ ch, onDone }) {
           </p>
         )}
       </div>
-      <play.Turn ch={ch} move={move} setMove={setMove} submit={submit} busy={busy} />
+      <div className="tour-group" data-tour="move">
+        <play.Turn ch={ch} move={move} setMove={setMove} submit={submit} busy={busy} />
+      </div>
       {error && (
         <p className="form-error" role="alert">
           {error}
         </p>
       )}
-      <div className="sticky-cta">
+      <div className="sticky-cta" data-tour="lock">
         <Button block disabled={!move || move.invalid || busy} onClick={() => submit()}>
           {busy ? 'Sending…' : play.turnLabel || 'Lock it in'}
         </Button>
       </div>
       <GuideSheet game={guide} onClose={() => setGuide(null)} />
+      {tourOpen && <Tour steps={turnSteps(ch.friend?.name || ch.from.name)} onDone={tourDone} />}
     </main>
   )
 }
@@ -344,7 +360,7 @@ function Waiting({ ch }) {
       )}
       <AllowAlerts />
       {ch.invite_url && <ShareInvite url={ch.invite_url} game={game} />}
-      <div className="result-actions">
+      <div className="result-actions" data-tour="rematch">
         <button type="button" className="btn btn-link btn-block" onClick={() => navigate('/inbox?tab=waiting')}>
           Back to inbox
         </button>
@@ -366,6 +382,7 @@ function Result({ ch, justPlayed }) {
   const tilesRef = useRef(null)
   const [confetti, setConfetti] = useState(0)
   const [shake, setShake] = useState(0)
+  const [tourOpen, tourDone] = useTour('tour_result', !expired && !!friend && friend.id !== me.id)
 
   // Celebrate once, right after answering.
   useEffect(() => {
@@ -410,7 +427,11 @@ function Result({ ch, justPlayed }) {
 
       <PlayReveal ch={ch} pickLabel={pickLabel} />
 
-      {ch.moment && <DostLine moment={ch.moment} />}
+      {ch.moment && (
+        <div data-tour="line">
+          <DostLine moment={ch.moment} />
+        </div>
+      )}
 
       {justPlayed && ch.streak?.today && ch.streak.days >= 2 && (
         <PopIn className="streak-banner">
@@ -420,7 +441,7 @@ function Result({ ch, justPlayed }) {
       )}
 
       {ch.credits && (
-        <section className="credit-tiles" ref={tilesRef}>
+        <section className="credit-tiles" ref={tilesRef} data-tour="earned">
           <div className="credit-tile me">
             <div className="who">You</div>
             <div className="amount">{plusCredits(ch.credits.me)}</div>
@@ -432,15 +453,19 @@ function Result({ ch, justPlayed }) {
         </section>
       )}
 
-      {friend && friend.id !== me.id && <GameTalk ch={ch} />}
+      {friend && friend.id !== me.id && (
+        <div data-tour="talk">
+          <GameTalk ch={ch} />
+        </div>
+      )}
 
       {friend && friend.id !== me.id && (
-        <Link to={`/dost/${friend.id}`} className="score-link">
+        <Link to={`/dost/${friend.id}`} className="score-link" data-tour="score">
           <Avatar person={friend} size="xs" /> You vs {friend.name}: see the score →
         </Link>
       )}
 
-      <div className="result-actions">
+      <div className="result-actions" data-tour="rematch">
         {friend && friend.id !== me.id && (
           <Button block onClick={() => navigate(rematchURL(ch.game, friend.id, ch.pack_id))}>
             {expired ? 'Phir se bhejiye' : tie ? 'Phir se khelein?' : won ? 'Ek aur ho jaaye?' : 'Badla lijiye: send one back'}
@@ -452,6 +477,7 @@ function Result({ ch, justPlayed }) {
       </div>
 
       <Confetti fire={confetti} />
+      {tourOpen && <Tour steps={RESULT_STEPS} onDone={tourDone} />}
     </main>
   )
 }

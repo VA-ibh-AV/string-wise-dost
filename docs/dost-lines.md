@@ -32,12 +32,36 @@ Send changes as "old line → new line" and they go in the next migration.
 | --- | --- |
 | 1. Welcome | Hello dost, bored? Chaliye, boredom ka ilaaj karte hain. |
 | 2. Challenges | Aap apni chaal chaliye, dost free hokar jawab denge. |
-| 3. Games | Saat games hain, jo mann kare kheliye. |
+| 3. Games | {n} games hain, jo mann kare kheliye. (n is the number of games, now 12) |
 | 4. Theme packs | Apna theme dijiye, Dost 30 naye words banayega. Dost approve karein, aur deck ready! |
 | 5. Credits | Kheliye, jeetiye, credits kamaiye. |
 | 6. Rewards | Credits dijiye, dost se cookie aur dare lijiye. Apne rewards bhi bana sakte hain. |
 | Last button | Chaliye, shuru karte hain! |
 | Coupon on screen 6 | Udhaar baaki: {friend} ki cookie |
+
+## Walkthrough
+
+| Step | Title | Text |
+| --- | --- | --- |
+| Turn 1 | Dost ki chaal | {friend} ne yeh game bheja hai. Jawab dene ke liye 24 ghante hain, jab free hon tab kheliye. |
+| Turn 2 | Aapki baari | Yahan apni chaal chaliye. Jab tak aap lock nahi karte, kuch nahi jaata. |
+| Turn 3 | Rules bhool gaye? | Yeh 'i' dabaiye, game samjhane wala chhota guide khul jaayega. |
+| Turn 4 | Pakka? | Chaal chal li? Yahan dabaiye. Jeet par credits milte hain! |
+| Result 1 | Credits mile | Har jeet par credits milte hain. Inse dost se rewards lijiye. |
+| Result 2 | Dost ki line | Har result par Dost kuch kehta hai. Pasand aaye toh Haha, nahi toh Meh. |
+| Result 3 | Kuch kehna hai? | Emoji ya chhota sa jawab bhejiye. Dost ko alert jaayega. |
+| Result 4 | Poora hisaab | Aap dono ka score, streak aur best games yahan dekhiye. |
+| Result 5 | Ab aapki chaal | Naya game bhejiye aur dost ki baari laaiye! |
+| Home 1 | Aapki baari | Jo games aapke jawab ka intezaar kar rahe hain, woh yahan dikhte hain. |
+| Home 2 | Naya game | Dost chuniye, game chuniye, aur apni chaal chaliye. |
+| Home 3 | {n} games | Kisi bhi game par tap karke shuru kijiye. Har game pehli baar ek chhota guide dikhata hai. |
+| Home 4 | Streak | Roz ek game kheliye aur streak badhaiye. Har 7 din par dono ko +5 credits. |
+| Home 5 | Dost feed | Aap dono ke games ke mazedaar pal yahan aate hain. Har Sunday hafte ka hisaab bhi. |
+| Home 6 | Aapke credits | Jeetiye aur credits jodiye. 20 credits mein ek cookie! |
+| Home 7 | Rewards | Credits dekar dost se cookie ya dare lijiye, ya milkar apne rewards banaiye. |
+| Home 8 | Inbox | Saare games ek jagah: aapki baari, intezaar aur khatam hue. |
+| Home 9 | Profile | Alerts on kijiye taaki baari aate hi pata chale. Avatar bhi yahan badaliye. |
+| Last button | | Samajh gaya! |
 
 ## Alerts
 

@@ -2955,3 +2955,65 @@ textarea.input {
   justify-content: center;
   gap: 8px;
 }
+
+/* ---- Walkthrough (tutorial/Tour.jsx) ---- */
+.tour {
+  position: fixed;
+  inset: 0;
+  z-index: 90;
+}
+.tour-block {
+  position: absolute;
+  inset: 0;
+}
+.tour-spot {
+  position: fixed;
+  border-radius: 16px;
+  box-shadow: 0 0 0 9999px rgba(12, 9, 32, 0.66);
+  outline: 2px solid var(--violet);
+  pointer-events: none;
+}
+.tour-card {
+  position: fixed;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 16px;
+  border-radius: 18px;
+  background: var(--surface);
+  color: var(--text);
+  box-shadow: 0 12px 40px rgba(0, 0, 0, 0.3);
+}
+.tour-card p {
+  margin: 0;
+  font-size: 15px;
+  line-height: 1.4;
+}
+.tour-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 8px;
+  font: 700 17px var(--font-head);
+}
+.tour-actions {
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 8px;
+  margin-top: 4px;
+}
+.tour-actions .btn-link {
+  margin-right: auto;
+  height: 40px;
+  padding: 0 4px;
+}
+.pill-violet {
+  background: var(--violet);
+  color: #fff;
+}
+.tour-group {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}

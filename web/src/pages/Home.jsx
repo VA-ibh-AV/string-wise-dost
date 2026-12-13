@@ -1,6 +1,7 @@
 import Logo from '../kit/Logo.jsx'
-import { useEffect, useState } from 'react'
-import { Link, useNavigate } from 'react-router-dom'
+import { useEffect, useMemo, useState } from 'react'
+import { Link, useNavigate, useSearchParams } from 'react-router-dom'
+import { Tour, homeSteps, useTour } from '../tutorial/Tour.jsx'
 import { api } from '../api.js'
 import { useAuth } from '../App.jsx'
 import { useData } from '../data.jsx'
@@ -15,6 +16,10 @@ export default function Home() {
   const { me } = useAuth()
   const { inbox, feed, coupons } = useData()
   const navigate = useNavigate()
+  const [params, setParams] = useSearchParams()
+  const replayTour = params.get('tour') === '1' // Profile's "Replay walkthrough"
+  const [tourOpen, tourDone] = useTour('tour_home', !!inbox && !!feed, replayTour)
+  const steps = useMemo(() => homeSteps(GAMES.length), [])
   const yourTurn = inbox?.your_turn || []
   const owe = coupons?.i_owe || []
   const asks = (inbox?.reward_requests || []).filter((q) => !q.mine)
@@ -27,10 +32,10 @@ export default function Home() {
       <header className="app-header only-mobile">
         <span className="logo"><Logo /></span>
         <div className="row">
-          <Link to="/rewards" aria-label={`${me.credits} credits`}>
+          <Link to="/rewards" aria-label={`${me.credits} credits`} data-tour="credits">
             <CreditPill value={me.credits} />
           </Link>
-          <Link to="/profile" aria-label="Profile">
+          <Link to="/profile" aria-label="Profile" data-tour="profile">
             <Avatar person={me} size="md" />
           </Link>
         </div>
@@ -41,7 +46,7 @@ export default function Home() {
         <h1 className="h-hero">{lines.homeGreeting[0]}</h1>
         <p className="sub">{lines.homeGreeting[1]}</p>
       </section>
-      <Link to="/play" className="btn btn-primary btn-block only-mobile">
+      <Link to="/play" className="btn btn-primary btn-block only-mobile" data-tour="play">
         <PlayIcon />
         Play with a dost
       </Link>
@@ -55,10 +60,10 @@ export default function Home() {
           </p>
         </div>
         <div className="row" style={{ gap: 12 }}>
-          <Link to="/rewards" className="credit-pill credit-target">
+          <Link to="/rewards" className="credit-pill credit-target" data-tour="credits">
             {me.credits} credits
           </Link>
-          <Link to="/play" className="btn btn-primary">
+          <Link to="/play" className="btn btn-primary" data-tour="play">
             Play with a dost
           </Link>
         </div>
@@ -67,7 +72,7 @@ export default function Home() {
 
       <div className="home-cols">
         <div className="home-main" style={{ display: 'flex', flexDirection: 'column', gap: 20 }}>
-          <section className="section">
+          <section className="section" data-tour="turn">
             <div className="section-head">
               <h2 className="h-section">{lines.yourTurn}</h2>
               {yourTurn.length > 1 && (
@@ -96,7 +101,7 @@ export default function Home() {
             )}
           </section>
 
-          <section className="section">
+          <section className="section" data-tour="games">
             <div className="section-head">
               <h2 className="h-section">Games</h2>
               <Link to="/packs" className="only-mobile">
@@ -123,7 +128,7 @@ export default function Home() {
           )}
 
           {/* Mobile: dost feed below the games */}
-          <section className="section only-mobile">
+          <section className="section only-mobile" data-tour="feed">
             <h2 className="h-section">Dost feed</h2>
             <Feed feed={feed} />
           </section>
@@ -131,13 +136,25 @@ export default function Home() {
 
         {/* Wide: feed and "Waiting for you" on the right */}
         <aside className="home-aside only-wide">
-          <section className="aside-card">
+          <section className="aside-card" data-tour="feed">
             <h2 className="h-section">Dost feed</h2>
             <Feed feed={feed} />
           </section>
           <WaitingCard owe={owe} asks={asks} />
         </aside>
       </div>
+      {tourOpen && (
+        <Tour
+          steps={steps}
+          onDone={() => {
+            tourDone()
+            if (replayTour) {
+              params.delete('tour')
+              setParams(params, { replace: true })
+            }
+          }}
+        />
+      )}
     </main>
   )
 }
@@ -238,7 +255,7 @@ function Streaks() {
   }, [])
   if (friends.length === 0) return null
   return (
-    <div className="streak-row">
+    <div className="streak-row" data-tour="streak">
       {friends.map((f) => (
         <Link key={f.id} to={`/dost/${f.id}`} className={`streak-chip${f.streak.today ? '' : ' at-risk'}`}>
           <span aria-hidden="true">🔥</span>

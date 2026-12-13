@@ -22,7 +22,7 @@ You never need to be online at the same time. While the app is open, the inbox c
 
 ## Games
 
-Every game is turn-based and option-based. One player makes a challenge, and the other answers by tapping an option. There are seven games in two groups: guessing games, where you try to read your friend, and head-to-head games, where you try to beat them.
+Every game is turn-based and option-based. One player makes a challenge, and the other answers by tapping an option. There are twelve games in two groups: guessing games, where you try to read your friend, and head-to-head games, where you try to beat them.
 
 ### Guessing games
 
@@ -270,11 +270,21 @@ Five short screens, each with one animation and one line of text. A Skip button 
 
 1. **Welcome:** the Dost logo bounces in. "Hello dost, bored? Chaliye, boredom ka ilaaj karte hain."
 2. **Challenges:** a paper note flies from one phone to another. "Aap apni chaal chaliye, dost free hokar jawab denge."
-3. **Games:** the seven game cards fan out like a hand of cards. "Saat games hain, jo mann kare kheliye."
+3. **Games:** all the game cards fan out like a hand of cards. "{n} games hain, jo mann kare kheliye."
 4. **Credits:** coins drop into a jar. "Kheliye, jeetiye, credits kamaiye."
 5. **Rewards:** a coupon flips over to show "Udhaar baaki: Vaibhav ki cookie". "Credits dijiye, dost se cookie aur dare lijiye. Apne rewards bhi bana sakte hain."
 
 The tutorial plays once per player, remembered by a tutorial\_done flag on the user. Animations use Framer Motion, and the tutorial pictures can be Lottie animation files.
+
+### Walkthrough
+
+After the tutorial, a spotlight walks the player through the real screens, one part at a time, with a short tip and Next, Back and Skip. Each walkthrough shows once per player:
+
+1. **Your turn** (first game where it is their turn, after that game's guide): who sent it and the 24 hours, where to make the move, the "i" button, and Lock it in. An invited friend sees this on the challenge they were invited with.
+2. **Result** (first finished game): credits earned, the dost line with Haha and Meh, reactions and replies, the score page, and the rematch button.
+3. **Home**: your turn, Play with a dost, the games, streak, Dost feed, credits, Rewards, Inbox and Profile (alerts and avatar).
+
+Parts that are not on screen (no streak yet, or hidden on this layout) are skipped. Profile has "Replay walkthrough" for the Home one.
 
 ### How-to-play guides
 

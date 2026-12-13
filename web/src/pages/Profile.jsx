@@ -80,6 +80,13 @@ export default function Profile() {
           </span>
           <span aria-hidden="true">›</span>
         </button>
+        <button type="button" className="card toggle-row" style={{ width: '100%', border: 0, textAlign: 'left', padding: '12px 16px', cursor: 'pointer' }} onClick={() => navigate('/?tour=1')}>
+          <span>
+            <span className="row-title block">Replay walkthrough</span>
+            <span className="row-sub block">Tips on the Home screen: games, feed, credits and rewards</span>
+          </span>
+          <span aria-hidden="true">›</span>
+        </button>
       </section>
 
       <AlertSettings />
