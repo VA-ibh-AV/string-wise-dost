@@ -67,10 +67,18 @@ var Enabled = map[string]Game{
 	"scribble":         Scribble{},
 	"emoji_guess":      EmojiGuess{},
 	"tic_tac_toe":      TicTacToe{},
+	"connect_four":     ConnectFour{},
+	"bulls_cows":       BullsCows{},
+	"word_chain":       WordChain{},
+	"trivia":           Quiz{},
+	"dialogue":         Quiz{},
 }
 
 // UsesPrompts lists games whose question can come from the prompts table.
-var UsesPrompts = map[string]bool{"would_you_rather": true, "know_me": true, "scribble": true, "emoji_guess": true}
+var UsesPrompts = map[string]bool{"would_you_rather": true, "know_me": true, "scribble": true, "emoji_guess": true, "trivia": true, "dialogue": true}
+
+// QuizGames ask the same 5 questions to both players; the higher score wins.
+var QuizGames = map[string]bool{"trivia": true, "dialogue": true}
 
 // Names for captions and alerts.
 var Names = map[string]string{
@@ -81,6 +89,11 @@ var Names = map[string]string{
 	"know_me":          "How Well Do You Know Me",
 	"rps":              "Rock Paper Scissors",
 	"tic_tac_toe":      "Tic-tac-toe",
+	"connect_four":     "Connect Four",
+	"bulls_cows":       "Bulls and Cows",
+	"word_chain":       "Word Chain",
+	"trivia":           "Trivia Duel",
+	"dialogue":         "Dialogue Duel",
 }
 
 // Result is the outcome from one player's side: "won", "lost" or "tie".
@@ -381,13 +394,35 @@ func (EmojiGuess) Judge(_, answer, response json.RawMessage) (Outcome, []byte, e
 
 // ---- Tic-tac-toe ----
 
-// MultiTurn is a game played over many moves (Tic-tac-toe). The
-// challenge goes back and forth; each move is checked by the server.
+// MultiTurn is a game played over many moves (Tic-tac-toe, Connect
+// Four, Word chain, Bulls and Cows). Each move is checked by the server.
 type MultiTurn interface {
 	Game
-	// Move applies one move by the sender (X) or the friend (O). done
-	// reports whether the game is over; result is stored as the response.
-	Move(payload json.RawMessage, cell int, sender bool) (next []byte, done bool, result []byte, err error)
+	// Move applies one move by the sender or the friend, given the
+	// hidden answer. done reports whether the game is over; result is
+	// stored as the response.
+	Move(payload, answer, move json.RawMessage, sender bool) (next []byte, done bool, result []byte, err error)
+}
+
+// Solo is a MultiTurn game where only the friend moves, many times in a
+// row (Bulls and Cows): the turn never passes back to the sender.
+type Solo interface {
+	Solo() bool
+}
+
+// MoveError is a bad move with its own error code, so the app can say
+// what was wrong (for example "not_a_word").
+type MoveError string
+
+func (e MoveError) Error() string { return string(e) }
+
+// cellMove reads a {"cell": n} move.
+func cellMove(raw json.RawMessage) (int, error) {
+	var m firstMove
+	if err := json.Unmarshal(raw, &m); err != nil || m.Cell == nil {
+		return 0, ErrBadMove
+	}
+	return *m.Cell, nil
 }
 
 // Board is the Tic-tac-toe payload: 9 cells of "", "X" or "O".
@@ -425,7 +460,11 @@ func (TicTacToe) Validate(payload, _ json.RawMessage) ([]byte, []byte, error) {
 	return cp, []byte("null"), nil
 }
 
-func (TicTacToe) Move(payload json.RawMessage, cell int, sender bool) ([]byte, bool, []byte, error) {
+func (TicTacToe) Move(payload, _, move json.RawMessage, sender bool) ([]byte, bool, []byte, error) {
+	cell, err := cellMove(move)
+	if err != nil {
+		return nil, false, nil, err
+	}
 	var b Board
 	if err := json.Unmarshal(payload, &b); err != nil || len(b.Cells) != 9 {
 		return nil, false, nil, ErrBadMove
@@ -469,3 +508,6 @@ func (TicTacToe) Judge(_, _, response json.RawMessage) (Outcome, []byte, error) 
 	}
 	return 0, nil, ErrBadMove
 }
+
+// TurnGames go back and forth move by move, so lists show the move count.
+var TurnGames = map[string]bool{"tic_tac_toe": true, "connect_four": true, "word_chain": true, "bulls_cows": true}

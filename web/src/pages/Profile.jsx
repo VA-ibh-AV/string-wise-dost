@@ -121,6 +121,7 @@ const TYPE_LABELS = {
   approval: ['Rewards to approve', 'A dost wants to add or change a reward'],
   coupon: ['Coupons', 'A dost redeemed a reward you owe'],
   streak: ['Streak reminders', 'At 8 pm, if your streak would break tonight'],
+  recap: ['Weekly recap', 'Sunday evening: who won the week'],
 }
 
 // AlertSettings: turn alerts on for this phone, choose which ones, and

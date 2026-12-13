@@ -1,3 +1,4 @@
+import DostPage from './pages/DostPage.jsx'
 import { createContext, useCallback, useContext, useEffect, useState } from 'react'
 import { Navigate, Outlet, Route, Routes, useLocation, useSearchParams } from 'react-router-dom'
 import { api } from './api.js'
@@ -74,6 +75,7 @@ export default function App() {
             <Route path="c/:id" element={<Challenge />} />
             <Route path="packs/new" element={<NewPack />} />
             <Route path="packs/:id" element={<PackPage />} />
+            <Route path="dost/:id" element={<DostPage />} />
           </Route>
         </Route>
         <Route path="*" element={<Navigate to="/" replace />} />

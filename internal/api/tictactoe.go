@@ -12,12 +12,17 @@ import (
 	"dost/internal/streaks"
 )
 
+// moveReq is one move: {"cell": n} for board games, or {"move": {...}}
+// for Word Chain ({"word": ...} or {"give_up": true}) and Bulls and Cows
+// ({"guess": "1234"}).
 type moveReq struct {
-	Cell int `json:"cell"`
+	Cell *int            `json:"cell"`
+	Move json.RawMessage `json:"move"`
 }
 
-// handleMove makes one move in a game with many turns (Tic-tac-toe).
-// The board goes back and forth; each move restarts the 24-hour timer.
+// handleMove makes one move in a game with many turns. The game goes
+// back and forth (or, in a solo game, stays with the friend); each move
+// restarts the 24-hour timer.
 func (s *Server) handleMove(w http.ResponseWriter, r *http.Request) {
 	u := currentUser(r)
 	ctx := r.Context()
@@ -65,16 +70,23 @@ func (s *Server) handleMove(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	isSender := u.ID == c.From.ID
-	next, done, result, err := game.Move(json.RawMessage(c.Payload), req.Cell, isSender)
+	move := req.Move
+	if req.Cell != nil {
+		move, _ = json.Marshal(map[string]int{"cell": *req.Cell})
+	}
+	next, done, result, err := game.Move(json.RawMessage(c.Payload), json.RawMessage(c.Answer), move, isSender)
+	var me games.MoveError
+	if errors.As(err, &me) {
+		writeError(w, http.StatusBadRequest, string(me))
+		return
+	}
 	if err != nil {
 		writeError(w, http.StatusBadRequest, "bad_move")
 		return
 	}
 
-	// The friend's first move counts as answering the challenge.
-	var b games.Board
-	_ = json.Unmarshal(next, &b)
-	if !isSender && b.Moves == 2 {
+	// Playing counts for the first-game-of-the-day bonus (once a day).
+	if !isSender {
 		if err := credits.ForPlay(ctx, tx, u.ID, credits.ReasonAnswer, c.ID, now); err != nil {
 			serverError(w, err)
 			return
@@ -85,6 +97,10 @@ func (s *Server) handleMove(w http.ResponseWriter, r *http.Request) {
 	if isSender {
 		other = c.To.ID
 	}
+	nextTurn := other
+	if solo, ok := game.(games.Solo); ok && solo.Solo() {
+		nextTurn = u.ID // the friend keeps guessing
+	}
 	if _, err := streaks.Played(ctx, tx, u.ID, other, now); err != nil {
 		serverError(w, err)
 		return
@@ -93,7 +109,7 @@ func (s *Server) handleMove(w http.ResponseWriter, r *http.Request) {
 	if !done {
 		if _, err := tx.ExecContext(ctx, `
 			UPDATE challenges SET payload = ?, turn_user = ?, expires_at = ? WHERE id = ?`,
-			string(next), other, now.Add(games.ChallengeLife).Unix(), c.ID); err != nil {
+			string(next), nextTurn, now.Add(games.ChallengeLife).Unix(), c.ID); err != nil {
 			serverError(w, err)
 			return
 		}
@@ -126,7 +142,7 @@ func (s *Server) handleMove(w http.ResponseWriter, r *http.Request) {
 	}
 	if done {
 		s.alertResult(ctx, c.ID, other, momentID)
-	} else {
+	} else if nextTurn == other {
 		s.alertYourTurn(ctx, c.ID, other)
 	}
 

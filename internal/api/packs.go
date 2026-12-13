@@ -7,6 +7,7 @@ import (
 	"errors"
 	"fmt"
 	"log"
+	"math/rand/v2"
 	"net/http"
 	"strconv"
 	"strings"
@@ -26,7 +27,7 @@ const PacksPerDay = 2
 const MaxTheme = 40
 
 // PackGames are the games that can have theme packs.
-var PackGames = map[string]bool{"scribble": true, "emoji_guess": true, "would_you_rather": true, "know_me": true}
+var PackGames = map[string]bool{"scribble": true, "emoji_guess": true, "would_you_rather": true, "know_me": true, "trivia": true, "dialogue": true}
 
 type packView struct {
 	ID        int64        `json:"id"`
@@ -87,6 +88,10 @@ func (s *Server) packView(ctx context.Context, p packRow, viewer int64, withItem
 			return v, err
 		}
 		_ = json.Unmarshal([]byte(opts), &pv.Options)
+		if games.QuizGames[p.Game] {
+			// The right option is stored first: do not give it away.
+			rand.Shuffle(len(pv.Options), func(i, j int) { pv.Options[i], pv.Options[j] = pv.Options[j], pv.Options[i] })
+		}
 		v.Count++
 		if withItems {
 			v.Items = append(v.Items, pv)

@@ -19,6 +19,11 @@ var Games = []string{
 	"know_me",
 	"rps",
 	"tic_tac_toe",
+	"connect_four",
+	"bulls_cows",
+	"word_chain",
+	"trivia",
+	"dialogue",
 }
 
 func (s *Server) handleMe(w http.ResponseWriter, r *http.Request) {

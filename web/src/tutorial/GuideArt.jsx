@@ -172,6 +172,70 @@ function Flip({ face, delay = 0 }) {
   );
 }
 
+// MiniC4: a small Connect Four board; discs drop in one by one.
+function MiniC4({ discs, win = [] }) {
+  const cells = Array(42).fill("");
+  discs.forEach(([c, m]) => (cells[c] = m));
+  return (
+    <div className="ga-c4">
+      {cells.map((m, i) => {
+        const at = discs.findIndex(([c]) => c === i);
+        return (
+          <span key={i} className={`ga-c4-cell${win.includes(i) ? " win" : ""}`}>
+            {m && (
+              <motion.span
+                className={`c4-disc ${m === "X" ? "red" : "yellow"}`}
+                initial={{ y: -60, opacity: 0 }}
+                animate={{ y: 0, opacity: 1 }}
+                transition={{ delay: 0.2 + at * 0.35, type: "spring", stiffness: 300, damping: 20 }}
+              />
+            )}
+          </span>
+        );
+      })}
+    </div>
+  );
+}
+
+// Typing: a word or number that types itself out.
+function Typing({ text, big }) {
+  return (
+    <div className={big ? "ga-type big" : "ga-type"}>
+      {text.split("").map((ch, i) => (
+        <motion.span
+          key={i}
+          initial={{ opacity: 0 }}
+          animate={{ opacity: [0, 1, 1] }}
+          transition={loop(text.length * 0.18 + 1.4, { times: [0, 0.05, 1], delay: i * 0.18, repeatDelay: 0.6 })}
+        >
+          {ch}
+        </motion.span>
+      ))}
+    </div>
+  );
+}
+
+// Chips: a row of chips that pop in one after another.
+function Chips({ items }) {
+  return (
+    <div className="ga-center">
+      <div className="ga-chips">
+        {items.map((t, i) => (
+          <motion.span
+            key={i}
+            className="ga-chip"
+            initial={{ scale: 0 }}
+            animate={{ scale: 1 }}
+            transition={{ delay: 0.2 + i * 0.35, type: "spring" }}
+          >
+            {t}
+          </motion.span>
+        ))}
+      </div>
+    </div>
+  );
+}
+
 export const GUIDE_ART = {
   two_truths: [
     () => (
@@ -344,6 +408,43 @@ export const GUIDE_ART = {
         line
       />
     ),
+  ],
+  connect_four: [
+    () => <MiniC4 discs={[[38, "X"]]} />,
+    () => <MiniC4 discs={[[38, "X"], [37, "O"], [31, "X"], [39, "O"]]} />,
+    () => <MiniC4 discs={[[38, "X"], [31, "X"], [24, "X"], [17, "X"]]} win={[38, 31, 24, 17]} />,
+  ],
+  bulls_cows: [
+    () => (
+      <div className="ga-center">
+        <Typing text="4271" big />
+        <span className="ga-tag ga-violet">
+          <Lock /> secret
+        </span>
+      </div>
+    ),
+    () => (
+      <div className="ga-center">
+        <Typing text="1274" big />
+        <Chips items={["🐂 2 bulls", "🐄 2 cows"]} />
+      </div>
+    ),
+    () => <Coins text="+3 · cracked in 7" />,
+  ],
+  word_chain: [
+    () => <Typing text="mango" big />,
+    () => <Chips items={["mango", "orange", "eagle", "elephant"]} />,
+    () => <Coins text="+3 · longest words win" />,
+  ],
+  trivia: [
+    () => <Rows labels={["Sri Lanka", "India", "Australia"]} hit={1} tag="✓" />,
+    () => <Pair text="?/5" />,
+    () => <Coins text="+3 · tie +1" />,
+  ],
+  dialogue: [
+    () => <Typing text="Mogambo ___ hua!" />,
+    () => <Rows labels={["naraz", "khush", "hairan"]} hit={1} tag="✓" />,
+    () => <Coins text="+3 · tie +1" />,
   ],
 };
 

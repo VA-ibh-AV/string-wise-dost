@@ -48,6 +48,7 @@ export const api = {
   createChallenge: (body) => request('POST', '/api/challenges', body),
   challenge: (id) => request('GET', `/api/challenges/${id}`),
   move: (id, cell) => request('POST', `/api/challenges/${id}/move`, { cell }),
+  moveRaw: (id, move) => request('POST', `/api/challenges/${id}/move`, move.cell !== undefined ? { cell: move.cell } : { move }),
   uploadDrawing: async (blob) => {
     const res = await fetch('/api/drawings', { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': blob.type }, body: blob }).catch(() => {
       throw new ApiError(0, 'network_error', {})
@@ -59,6 +60,10 @@ export const api = {
   respond: (id, response) => request('POST', `/api/challenges/${id}/respond`, { response }),
   feed: () => request('GET', '/api/feed'),
   react: (id, kind) => request('POST', `/api/moments/${id}/react`, { kind }),
+  reactGame: (id, emoji) => request('POST', `/api/challenges/${id}/react`, { emoji }),
+  reply: (id, text) => request('POST', `/api/challenges/${id}/replies`, { text }),
+  deleteReply: (id, rid) => request('DELETE', `/api/challenges/${id}/replies/${rid}`),
+  stats: (friendId) => request('GET', `/api/friends/${friendId}/stats`),
 
   prompts: (game, friendId, skip = [], pack = 0) => {
     const q = new URLSearchParams({ game })

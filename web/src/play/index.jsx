@@ -6,6 +6,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import DrawCanvas from './Canvas.jsx'
 import Board from './Board.jsx'
+import { bullsCows, connectFour, dialogue, trivia, wordChain } from './newgames.jsx'
 import { motion } from 'motion/react'
 import { api } from '../api.js'
 import { errorLine, lines } from '../voice.js'
@@ -626,4 +627,9 @@ export const PLAY = {
   scribble,
   emoji_guess: emojiGuess,
   tic_tac_toe: ttt,
+  connect_four: connectFour,
+  bulls_cows: bullsCows,
+  word_chain: wordChain,
+  trivia,
+  dialogue,
 }

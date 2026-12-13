@@ -185,6 +185,8 @@ const PACK_GAMES = new Set([
   "emoji_guess",
   "would_you_rather",
   "know_me",
+  "trivia",
+  "dialogue",
 ]);
 
 // DeckPicker: Classic or one of the pair's approved theme packs, plus a

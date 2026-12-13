@@ -240,7 +240,7 @@ function Streaks() {
   return (
     <div className="streak-row">
       {friends.map((f) => (
-        <Link key={f.id} to={`/play/game?friend=${f.id}`} className={`streak-chip${f.streak.today ? '' : ' at-risk'}`}>
+        <Link key={f.id} to={`/dost/${f.id}`} className={`streak-chip${f.streak.today ? '' : ' at-risk'}`}>
           <span aria-hidden="true">🔥</span>
           <strong>{f.streak.days}</strong>
           <span>

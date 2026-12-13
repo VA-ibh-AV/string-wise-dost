@@ -46,6 +46,12 @@ Send changes as "old line → new line" and they go in the next migration.
 | Your turn | {friend} sent {game} · Aapki baari, dost! 24 hours to answer. |
 | Tic-tac-toe move | {friend} made a move in Tic-tac-toe · Aapki baari, dost! Your move. |
 | Scribble | {friend} sent Scribble · Guess the drawing. Aapki baari, dost! |
+| Connect Four move | {friend} made a move in Connect Four · Aapki baari, dost! Your move. |
+| Word Chain move | {friend} made a move in Word Chain · Aapki baari! A word starting with "E". |
+| Bulls and Cows | {friend} sent Bulls and Cows · Ek secret number crack kijiye. Aapki baari, dost! |
+| Trivia or Dialogue Duel | {friend} sent Trivia Duel · 5 sawaal, aapke liye. Dekhte hain kaun jeetta hai! |
+| Weekly recap (Sunday 7 pm) | 📅 Hafte ka hisaab aa gaya! · Aap {me} – {them} {friend} · {n} games. Dekhiye kaun aage raha! |
+| Reaction or reply on a result | {friend} · {game} · the emoji or the reply text (one alert per 10 minutes) |
 | Test alert | Alerts are on. Aapki baari aayegi toh pata chal jaayega! |
 | Pack approved | {friend} approved your {theme} pack · It's a new deck in {game}. Chaliye, ek game ho jaaye! |
 | Streak reminder (8 pm) | 🔥 {days} din ki streak with {friend} · Aaj raat toot jaayegi! Ek chhota sa game khel lijiye. |
@@ -195,6 +201,47 @@ A random line is picked each time; laugh and meh reactions retire weak ones. AI 
 - {days} din ki streak! Dosti ho toh aisi.
 - {days} din lagatar! Waah, dost.
 - Streak chal rahi hai, nazar na lage!
+
+### Weekly recap: someone won the week (new)
+
+- Is hafte {winner} aage rahe. Agle hafte phir muqabla!
+- {winner} ne hafta jeet liya. Badhai ho!
+- Hafte ke champion: {winner}! Agla hafta kiska hoga?
+- {winner} ka hafta shaandaar raha. Ab badla lene ki baari!
+- Is baar {winner} ne baazi maari. Agle hafte dekhte hain!
+
+### Weekly recap: tie (new)
+
+- Barabar ki takkar rahi, dost!
+- Hafta barabari par khatam. Kya jodi hai!
+- Na koi aage, na koi peeche. Wah!
+- Dono ne barabar khela. Agle hafte faisla hoga!
+- Barabar score! Agla hafta tie-breaker hai.
+
+### Weekly recap: quiet week (new)
+
+- Yeh hafta shaant raha. Ek game ho jaaye?
+- Hafta bina khel ke guzar gaya. Chaliye, shuru karte hain!
+- Dost aapko yaad kar rahe hain. Ek game bhejiye!
+- Shaant hafta tha. Agle hafte dhamaal karte hain!
+- Koi game nahi is hafte? Chaliye, ek ho jaaye!
+
+### Quick replies on a result (new)
+
+- GG dost
+- Ek aur?
+- Badla lunga!
+- Kya chaal thi!
+
+### Game errors (new)
+
+- Yeh column bhar gaya hai. Doosra chuniye.
+- Chaar alag-alag digits chahiye, jaise 4271.
+- Yeh number aap pehle try kar chuke hain.
+- Sirf English letters, 3 se 15 letters ka word.
+- Word us letter se shuru hona chahiye.
+- Yeh word pehle aa chuka hai. Koi naya sochiye!
+- Yeh word dictionary mein nahi mila. Koi aur try kijiye?
 
 ### Streak broke (new)
 

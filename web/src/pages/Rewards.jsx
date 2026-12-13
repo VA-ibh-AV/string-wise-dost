@@ -132,6 +132,7 @@ export default function Rewards() {
         </div>
         <div className="label">+{me.credits_week || 0} this week</div>
       </section>
+      {friend && <ScoreLine friend={friend} />}
 
       {error && (
         <p className="form-error" role="alert">
@@ -409,5 +410,25 @@ function EditRewardSheet({ reward, friend, onClose, onChange, onRemove }) {
         <p className="muted small">{friend?.name || 'Your dost'} has to agree before anything changes.</p>
       </form>
     </Sheet>
+  )
+}
+
+// ScoreLine: the head-to-head score with the picked dost, linking to
+// their page.
+function ScoreLine({ friend }) {
+  const [score, setScore] = useState(null)
+  useEffect(() => {
+    api
+      .stats(friend.id)
+      .then((r) => setScore(r.stats.total))
+      .catch(() => setScore(null))
+  }, [friend.id])
+  if (!score) return null
+  return (
+    <Link to={`/dost/${friend.id}`} className="score-link">
+      <Avatar person={friend} size="xs" />
+      {score.played ? `Aap ${score.me} – ${score.friend} ${friend.name}` : `No games with ${friend.name} yet`}
+      <span className="muted">See the score →</span>
+    </Link>
   )
 }

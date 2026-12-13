@@ -201,7 +201,7 @@ func TestTicTacToeDraw(t *testing.T) {
 		err  error
 	)
 	for i, cell := range order {
-		b, done, res, err = games.TicTacToe{}.Move(b, cell, i%2 == 0)
+		b, done, res, err = games.TicTacToe{}.Move(b, nil, []byte(fmt.Sprintf(`{"cell":%d}`, cell)), i%2 == 0)
 		if err != nil {
 			t.Fatal(err)
 		}

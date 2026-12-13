@@ -9,7 +9,7 @@ import { Avatar, Button, EmptyState, feedback } from '../kit/index.js'
 import { FlowHeader } from '../components/Layout.jsx'
 import { PacksIcon } from '../components/Icons.jsx'
 
-const PACK_GAMES = ['scribble', 'emoji_guess', 'would_you_rather', 'know_me']
+const PACK_GAMES = ['scribble', 'emoji_guess', 'would_you_rather', 'know_me', 'trivia', 'dialogue']
 const THEME_IDEAS = ['90s cricket', 'Office life', 'Shah Rukh Khan', 'Mumbai monsoon', 'Street food', 'Wedding season']
 const STATUS = { cooking: 'Cooking…', preview: 'Waiting for approval', approved: 'Ready to play', rejected: 'Rejected', failed: "Couldn't make it" }
 

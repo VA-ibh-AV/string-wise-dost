@@ -1,6 +1,7 @@
 import ShareInvite from '../components/ShareInvite.jsx'
+import GameTalk from '../components/GameTalk.jsx'
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { useNavigate, useParams } from 'react-router-dom'
+import { Link, useNavigate, useParams } from 'react-router-dom'
 import { api } from '../api.js'
 import { errorLine, lines } from '../voice.js'
 import { gameBySlug } from '../games.jsx'
@@ -53,6 +54,18 @@ export default function Challenge() {
   }
   if (!ch) return <main className="page" aria-busy="true" />
 
+  if (ch.status === 'waiting' && ch.your_turn && PLAY[ch.game]?.Turn) {
+    return (
+      <TurnPlay
+        key={ch.payload.moves}
+        ch={ch}
+        onDone={(res) => {
+          setJustPlayed(res.status !== 'waiting')
+          setCh(res)
+        }}
+      />
+    )
+  }
   if (ch.status === 'waiting' && ch.your_turn && PLAY[ch.game]?.multiTurn) {
     return (
       <TttPlay
@@ -128,7 +141,7 @@ function Answer({ ch, onDone }) {
       {play.question && <p className="question-card h-question">{play.question(ch.payload)}</p>}
       {play.Clue && <play.Clue ch={ch} />}
       {play.AnswerInput ? (
-        <play.AnswerInput pick={pick} onPick={setPick} />
+        <play.AnswerInput pick={pick} onPick={setPick} ch={ch} />
       ) : (
         <div className="stack" role="radiogroup" aria-label={play.answerTitle(ch.from.name)}>
           {play.options(ch.payload).map((s, i) => (
@@ -218,6 +231,73 @@ function TttPlay({ ch, onDone }) {
       <div className="sticky-cta">
         <Button block disabled={cell === null || busy} onClick={lockIn}>
           {busy ? 'Sending…' : 'Lock it in'}
+        </Button>
+      </div>
+      <GuideSheet game={guide} onClose={() => setGuide(null)} />
+    </main>
+  )
+}
+
+// ---- games with many moves: your turn ----
+
+// TurnPlay is the turn screen for Connect Four, Bulls and Cows and Word
+// Chain. The game's Turn piece builds the move; this sends it.
+function TurnPlay({ ch, onDone }) {
+  const navigate = useNavigate()
+  const { refresh } = useData()
+  const game = gameBySlug[ch.game]
+  const play = PLAY[ch.game]
+  const [move, setMove] = useState(null)
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState('')
+  const [guide, setGuide] = useState(null)
+  useFirstGuide(game, setGuide)
+
+  async function submit(m = move) {
+    if (!m || m.invalid) return
+    setBusy(true)
+    setError('')
+    try {
+      const { invalid: _, ...clean } = m
+      const res = await api.moveRaw(ch.id, clean)
+      feedback('tap')
+      refresh()
+      onDone(res)
+    } catch (err) {
+      setError(errorLine(err))
+      feedback('error')
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  return (
+    <main className="page">
+      <FlowHeader title={game.name} onBack={() => navigate(-1)} onInfo={() => setGuide(game)} infoLabel={`How to play ${game.name}`} />
+      <div className="to-pill">
+        <Avatar person={ch.friend} size="sm" />
+        <span className="grow">
+          With <strong>{ch.friend.name}</strong>
+        </span>
+        <span className="small muted">{timeLeft(ch.expires_at)}</span>
+      </div>
+      <div>
+        <h1 className="h-flow">{lines.yourTurn}</h1>
+        {play.turnHint && (
+          <p className="muted small" style={{ marginTop: 4, fontSize: 14 }}>
+            {play.turnHint(ch)}
+          </p>
+        )}
+      </div>
+      <play.Turn ch={ch} move={move} setMove={setMove} submit={submit} busy={busy} />
+      {error && (
+        <p className="form-error" role="alert">
+          {error}
+        </p>
+      )}
+      <div className="sticky-cta">
+        <Button block disabled={!move || move.invalid || busy} onClick={() => submit()}>
+          {busy ? 'Sending…' : play.turnLabel || 'Lock it in'}
         </Button>
       </div>
       <GuideSheet game={guide} onClose={() => setGuide(null)} />
@@ -350,6 +430,14 @@ function Result({ ch, justPlayed }) {
             <div className="amount">{plusCredits(ch.credits.friend)}</div>
           </div>
         </section>
+      )}
+
+      {friend && friend.id !== me.id && <GameTalk ch={ch} />}
+
+      {friend && friend.id !== me.id && (
+        <Link to={`/dost/${friend.id}`} className="score-link">
+          <Avatar person={friend} size="xs" /> You vs {friend.name}: see the score →
+        </Link>
       )}
 
       <div className="result-actions">

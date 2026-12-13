@@ -81,13 +81,13 @@ func TestRefill(t *testing.T) {
 	e.pair()
 	f := &fakeAI{reply: func(p string) any { return items(p, 50, "ai") }}
 	ctx := context.Background()
-	// Every starter list but Scribble (63 words) and the two movie lists
-	// (97 and 80 titles) is under 50 items.
+	// Every starter list but Scribble (63 words), the two movie lists
+	// (97 and 80 titles) and the quiz decks (64 and 56) is under 50 items.
 	if err := jobs.AIContent(ctx, e.srv.DB, f, e.now); err != nil {
 		t.Fatal(err)
 	}
 	// The refills plus the weekly lines.
-	if f.calls != len(content.Specs)-2 {
+	if f.calls != len(content.Specs)-4 {
 		t.Fatalf("AI calls: %d", f.calls)
 	}
 	var n int

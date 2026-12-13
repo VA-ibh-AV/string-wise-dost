@@ -1,4 +1,4 @@
-// The seven games: slug (matches the Go api.Games list), name, colour
+// The games: slug (matches the Go api.Games list), name, colour
 // and icon. One colour per game, so each card is easy to spot.
 
 const icon = {
@@ -152,6 +152,107 @@ export const GAMES = [
     Icon: () => (
       <svg {...icon}>
         <path d="M9 3v18M15 3v18M3 9h18M3 15h18" />
+      </svg>
+    ),
+  },
+  {
+    slug: 'connect_four',
+    verb: 'Drop a disc',
+    playable: true,
+    guide: [
+      'Drop your disc into a column. It falls to the lowest free spot.',
+      'The board travels to your dost for their disc.',
+      'Four in a row wins +3: across, down or slanted. A full board gives +1 each.',
+    ],
+    name: 'Connect Four',
+    color: 'var(--game-c4)',
+    kind: 'versus',
+    Icon: () => (
+      <svg {...icon}>
+        <rect x="3" y="4" width="18" height="16" rx="3" />
+        <circle cx="8" cy="9" r="1.6" />
+        <circle cx="12" cy="9" r="1.6" />
+        <circle cx="16" cy="9" r="1.6" />
+        <circle cx="8" cy="15" r="1.6" />
+        <circle cx="12" cy="15" r="1.6" />
+        <circle cx="16" cy="15" r="1.6" />
+      </svg>
+    ),
+  },
+  {
+    slug: 'bulls_cows',
+    verb: 'Crack the number',
+    playable: true,
+    guide: [
+      'Pick a secret number of 4 different digits.',
+      'Your dost guesses. Bulls: right digit, right place. Cows: right digit, wrong place.',
+      'Cracked in 7 guesses or fewer: +3 to your dost. Otherwise +3 to you.',
+    ],
+    name: 'Bulls and Cows',
+    color: 'var(--game-bulls)',
+    kind: 'guess',
+    Icon: () => (
+      <svg {...icon}>
+        <circle cx="12" cy="12" r="8" />
+        <circle cx="12" cy="12" r="4" />
+        <circle cx="12" cy="12" r="0.8" />
+      </svg>
+    ),
+  },
+  {
+    slug: 'word_chain',
+    verb: 'Add a word',
+    playable: true,
+    guide: [
+      'Start with any English word.',
+      'Your dost adds a word that starts with your last letter. Longer words score more.',
+      'After 10 words each, the higher score wins +3. Give up and your dost wins.',
+    ],
+    name: 'Word Chain',
+    color: 'var(--game-words)',
+    kind: 'versus',
+    Icon: () => (
+      <svg {...icon}>
+        <path d="M10 14a4 4 0 0 1 0-5.6l2.4-2.4a4 4 0 0 1 5.6 5.6L16.6 13" />
+        <path d="M14 10a4 4 0 0 1 0 5.6l-2.4 2.4a4 4 0 0 1-5.6-5.6L7.4 11" />
+      </svg>
+    ),
+  },
+  {
+    slug: 'trivia',
+    verb: 'Answer 5 questions',
+    playable: true,
+    guide: [
+      'Answer 5 quick questions: Bollywood, cricket, India and more.',
+      'Your dost answers the same 5.',
+      'Higher score wins +3. Same score gives +1 each.',
+    ],
+    name: 'Trivia Duel',
+    color: 'var(--game-trivia)',
+    kind: 'versus',
+    Icon: () => (
+      <svg {...icon}>
+        <path d="M9 18h6M10 21h4" />
+        <path d="M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2.1h5c0-.9.4-1.6 1-2.1A6 6 0 0 0 12 3z" />
+      </svg>
+    ),
+  },
+  {
+    slug: 'dialogue',
+    verb: 'Finish the line',
+    playable: true,
+    guide: [
+      'Fill in the missing word in 5 famous movie dialogues.',
+      'Your dost fills in the same 5.',
+      'Higher score wins +3. Same score gives +1 each.',
+    ],
+    name: 'Dialogue Duel',
+    color: 'var(--game-dialogue)',
+    kind: 'versus',
+    Icon: () => (
+      <svg {...icon}>
+        <path d="M4 8h16v11H4z" />
+        <path d="M4 8l3-4h3l-3 4M10 8l3-4h3l-3 4M16 8l3-4" />
       </svg>
     ),
   },

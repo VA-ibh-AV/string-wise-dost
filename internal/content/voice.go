@@ -34,6 +34,9 @@ const (
 	KindNudge       = "nudge"
 	KindStreak      = "streak_7"
 	KindStreakEnd   = "streak_end"
+	KindWeeklyWin   = "weekly_win"
+	KindWeeklyTie   = "weekly_tie"
+	KindWeeklyQuiet = "weekly_quiet"
 )
 
 // NewMoment describes a moment to record.

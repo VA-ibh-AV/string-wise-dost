@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"strings"
 
 	"dost/internal/content"
 	"dost/internal/games"
@@ -52,13 +53,22 @@ func (s *Server) alertYourTurn(ctx context.Context, challengeID, to int64) {
 		Actions: []notifier.Action{{Action: "open", Title: "Play now"}, {Action: "later", Title: "Later"}},
 	}
 	switch c.Game {
-	case "tic_tac_toe":
+	case "tic_tac_toe", "connect_four", "word_chain":
 		var b games.Board
 		_ = json.Unmarshal([]byte(c.Payload), &b)
 		if b.Moves > 1 {
 			a.Title = fmt.Sprintf("%s made a move in %s", other.Name, name)
 		}
 		a.Body = "Aapki baari, dost! Your move."
+		if c.Game == "word_chain" {
+			var wc games.WCBoard
+			_ = json.Unmarshal([]byte(c.Payload), &wc)
+			a.Body = fmt.Sprintf("Aapki baari! A word starting with %q.", strings.ToUpper(wc.Next))
+		}
+	case "bulls_cows":
+		a.Body = "Ek secret number crack kijiye. Aapki baari, dost!"
+	case "trivia", "dialogue":
+		a.Body = "5 sawaal, aapke liye. Dekhte hain kaun jeetta hai!"
 	case "scribble":
 		var cl games.Clue
 		_ = json.Unmarshal([]byte(c.Payload), &cl)

@@ -71,7 +71,31 @@ Every game is turn-based and option-based. One player makes a challenge, and the
 2. The board goes back and forth between your inboxes, one move per turn.
 3. The server checks every move and spots a win or a draw. The winner earns credits, and a draw gives both a few.
 
-Tic-tac-toe is the only game with many turns, so one match can stretch over a few breaks. Starter lists of words, titles and questions ship with the code. AI keeps them topped up and makes theme packs, as the next section explains.
+**Connect Four**
+
+1. You drop your first red disc into one of 7 columns. It falls to the lowest free spot.
+2. The board goes back and forth, one disc per turn.
+3. Four in a row (across, down or slanted) wins. A full board is a draw.
+
+**Word Chain**
+
+1. You start with any English word.
+2. Your friend adds a word that starts with your word's last letter, and so on. A word scores one point per letter. The server checks each word against a built-in English word list (SCOWL), and a word can't be used twice.
+3. After 20 words (10 each), the higher score wins. A player who gives up loses.
+
+**Trivia Duel and Dialogue Duel**
+
+1. You answer 5 quick questions: trivia about Bollywood, cricket, India and general knowledge, or famous movie dialogues with one word missing.
+2. Your friend answers the same 5. The right answers stay on the server until they finish.
+3. The higher score wins; the same score is a tie.
+
+### Bulls and Cows (a guessing game with many turns)
+
+1. You pick a secret number of 4 different digits.
+2. Your friend guesses. Each guess shows bulls (right digit, right place) and cows (right digit, wrong place). They keep guessing without waiting for you, up to 10 guesses.
+3. Cracked in 7 guesses or fewer: your friend earns the credits. Otherwise you do.
+
+Tic-tac-toe, Connect Four, Word Chain and Bulls and Cows have many turns, so one match can stretch over a few breaks. Starter lists of words, titles and questions ship with the code. AI keeps them topped up and makes theme packs, as the next section explains.
 
 ## AI content
 
@@ -122,6 +146,14 @@ For festivals and special days, like Diwali, Holi, Monday mornings or cricket ma
 - If the AI fails, the job retries once, then marks the pack as failed: "Couldn't make this pack. Try another theme."
 - The AI sits behind one small Go package with a single generate function, so switching between Gemini, OpenAI or another provider is a config change.
 
+### Head-to-head stats and weekly recap
+
+Every finished game saves a result row for each player (won, lost, tie or played). The "You vs {friend}" page shows the all-time score, this week's score, win rate, each player's best game (3 or more games played), the current and longest streak, and the last 8 games. Results link to it.
+
+Every Sunday at 7 pm IST a job posts the week's recap to the pair's feed (who won the week, games played, credits earned, rewards redeemed) and sends each player an alert. A week with no games after another quiet week gets nothing.
+
+On a result, both players can react with one emoji and send short replies, with quick replies such as "GG dost". The other player gets one alert at most every 10 minutes.
+
 ## Credits and rewards
 
 Credits work like arcade tokens. You earn them by playing and spend them on rewards: real-world IOUs from your friend.
@@ -136,7 +168,8 @@ Credits come mostly from winning. Every reward and dare costs at least 20 credit
 | Guess right in a guessing game | +3 |
 | Fool your friend in Two Truths and a Lie | +3 |
 | Friend guesses your drawing or emojis | +2 each |
-| Win Rock Paper Scissors or Tic-tac-toe | +3 |
+| Win a head-to-head game (Rock Paper Scissors, Tic-tac-toe, Connect Four, Word Chain, Trivia or Dialogue Duel) | +3 |
+| Crack a Bulls and Cows number in 7 guesses or fewer (or stump your friend) | +3 |
 | Tie or draw in a head-to-head game | +1 each |
 | First game of the day | +1 |
 | Every 7th day of a streak | +5 each |
@@ -263,6 +296,11 @@ Every game has an "i" button in the top corner of its screens: when you pick the
 | How Well Do You Know Me | Your real answer out of 4 | Friend guesses your answer | Coins for a right guess |
 | Rock Paper Scissors | A hidden pick locked in | Friend picks, then both are revealed | Coins to the winner, a few each on a tie |
 | Tic-tac-toe | Your X placed | The board travels to your friend for an O | Three in a row wins |
+| Connect Four | Your first disc dropped | The board travels to your friend for their disc | Four in a row wins +3. A full board gives +1 each. |
+| Bulls and Cows | A secret 4-digit number | Friend guesses; bulls and cows show how close | Cracked in 7 guesses or fewer: +3 to your friend. Otherwise +3 to you. |
+| Word Chain | Your first word | Friend adds a word starting with your last letter | After 10 words each, the higher score wins +3. Give up and your friend wins. |
+| Trivia Duel | 5 questions answered | Friend answers the same 5 | Higher score wins +3. Same score gives +1 each. |
+| Dialogue Duel | 5 dialogues finished | Friend finishes the same 5 | Higher score wins +3. Same score gives +1 each. |
 
 ## Notifications (Android first)
 
@@ -334,6 +372,7 @@ A Go API, a React app and one SQLite file on your own server are enough. Dost ru
 | New moves | Inbox checks the server every 5–10 seconds while the app is open | Like checking the letterbox; no WebSockets needed |
 | Notifications | Web Push from the Go server with webpush-go, Android first | No app store or extra service; iPhone later |
 | Hosting | Your own server: the Go app listens on a port behind nginx, and a route in the Cloudflare dashboard (through the Cloudflare agent already running) points the subdomain at it | Uses what's already set up; Cloudflare handles HTTPS |
+| Backups | `deploy/backup.sh` runs every day at 03:30 IST from cron (`deploy/install-backup-cron.sh`): an online SQLite copy, integrity-checked and packed with the drawings into `data/backups/`, keeping 14 daily and 8 Sunday copies | No downtime; restore steps are in the script's header |
 
 ## Data model
 
@@ -377,6 +416,10 @@ Built-in rewards (cookie and dare) have no pair set, so every pair of friends se
 | How Well Do You Know Me | The question and its 4 options | Your real answer |
 | Rock Paper Scissors | Nothing extra | Your hidden pick |
 | Tic-tac-toe | The 9-square board | None; the server checks each move |
+| Connect Four | The 7×6 board and the last disc | None; the server checks each move |
+| Bulls and Cows | The guesses with their bulls and cows | The secret number |
+| Word Chain | The words so far, scores and the next letter | None; the server checks each word |
+| Trivia and Dialogue Duel | 5 questions with options in shown order | The right option of each, plus the sender's picks |
 
 The answer never reaches the friend's phone until the game is finished, so nobody can peek with the browser's developer tools.
 
@@ -400,7 +443,11 @@ A small REST API. Every call except the invite check, signup and login needs the
 | GET | /api/inbox | Games where it's my turn, plus results of ones I sent |
 | GET | /api/challenges/{id} | One challenge, with the answer hidden until it's finished |
 | POST | /api/challenges/{id}/respond | Answer a one-step game; the server checks it and adds credits |
-| POST | /api/challenges/{id}/move | Make a Tic-tac-toe move |
+| POST | /api/challenges/{id}/move | Make a move: {cell} for Tic-tac-toe and Connect Four, {move: {word} or {give_up}} for Word Chain, {move: {guess}} for Bulls and Cows |
+| POST | /api/challenges/{id}/react | React to a finished game with one emoji (the same emoji again removes it) |
+| POST | /api/challenges/{id}/replies | Reply to a finished game (up to 80 characters, 5 per player) |
+| DELETE | /api/challenges/{id}/replies/{rid} | Delete my own reply |
+| GET | /api/friends/{id}/stats | Head-to-head score, win rate, best games, streaks and recent games |
 | GET | /api/credits/history | My ledger |
 | GET | /api/friends/{id}/packs | Our theme packs, including ones being made or waiting for approval |
 | POST | /api/friends/{id}/packs | Ask the AI for a new theme pack (game, theme) |

@@ -133,8 +133,14 @@ func caption(kind string, vars map[string]any, viewer int64) string {
 		dare, _ := vars["dare"].(string)
 		return fmt.Sprintf("%s dared %s: %s", who(vars, "owed_to", viewer), lower(who(vars, "debtor", viewer)), dare)
 	case content.KindRightAnswer:
+		if game == "bulls_cows" {
+			return fmt.Sprintf("%s cracked %s number in Bulls and Cows", who(vars, "responder", viewer), whose(vars, "sender", viewer))
+		}
 		return fmt.Sprintf("%s knew %s answer in %s", who(vars, "responder", viewer), whose(vars, "sender", viewer), gameName)
 	case content.KindWrongAnswer:
+		if game == "bulls_cows" {
+			return fmt.Sprintf("%s couldn't crack %s number in Bulls and Cows", who(vars, "responder", viewer), whose(vars, "sender", viewer))
+		}
 		return fmt.Sprintf("%s missed %s answer in %s", who(vars, "responder", viewer), whose(vars, "sender", viewer), gameName)
 	case content.KindH2HLoss:
 		return fmt.Sprintf("%s lost %s", who(vars, "loser", viewer), gameName)
@@ -148,6 +154,14 @@ func caption(kind string, vars map[string]any, viewer int64) string {
 		return fmt.Sprintf("%s turned down %s reward: %s", who(vars, "rejecter", viewer), whose(vars, "asker", viewer), reward)
 	case content.KindDareSkipped:
 		return fmt.Sprintf("%s skipped a dare", who(vars, "debtor", viewer))
+	case content.KindStreak:
+		days, _ := vars["days"].(string)
+		return fmt.Sprintf("🔥 %s-day streak: +5 credits each", days)
+	case content.KindStreakEnd:
+		days, _ := vars["days"].(string)
+		return fmt.Sprintf("Your %s-day streak ended", days)
+	case content.KindWeeklyWin, content.KindWeeklyTie, content.KindWeeklyQuiet:
+		return recapCaption(vars, viewer)
 	}
 	return ""
 }
@@ -230,4 +244,28 @@ func loadPerson(ctx context.Context, q querier, id int64) (person, error) {
 	p := person{ID: id}
 	err := q.QueryRowContext(ctx, `SELECT name, avatar FROM users WHERE id = ?`, id).Scan(&p.Name, &p.Avatar)
 	return p, err
+}
+
+// recapCaption is the weekly recap from the viewer's side, like
+// "This week: You 5 – 3 Rohan · 8 games · 1 reward".
+func recapCaption(vars map[string]any, viewer int64) string {
+	num := func(k string) int {
+		f, _ := vars[k].(float64)
+		return int(f)
+	}
+	games, _ := vars["games"].(string)
+	if games == "0" || games == "" {
+		return "This week: no games"
+	}
+	mine, theirs, friend := num("a_wins"), num("b_wins"), vars["b"]
+	if aID, _ := vars["a_id"].(float64); int64(aID) != viewer {
+		mine, theirs, friend = theirs, mine, vars["a"]
+	}
+	out := fmt.Sprintf("📅 This week: You %d – %d %v · %s games", mine, theirs, friend, games)
+	if n := num("rewards"); n == 1 {
+		out += " · 1 reward"
+	} else if n > 1 {
+		out += fmt.Sprintf(" · %d rewards", n)
+	}
+	return out
 }

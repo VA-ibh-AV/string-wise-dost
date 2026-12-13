@@ -69,6 +69,26 @@ export function errorLine(err) {
       return 'Fill everything in and mark your answer.'
     case 'bad_dare':
       return 'Write the dare first (up to 140 characters).'
+    case 'column_full':
+      return 'Yeh column bhar gaya hai. Doosra chuniye.'
+    case 'bad_number':
+      return 'Chaar alag-alag digits chahiye, jaise 4271.'
+    case 'already_guessed':
+      return 'Yeh number aap pehle try kar chuke hain.'
+    case 'bad_word':
+      return 'Sirf English letters, 3 se 15 letters ka word.'
+    case 'wrong_letter':
+      return 'Word us letter se shuru hona chahiye.'
+    case 'used_word':
+      return 'Yeh word pehle aa chuka hai. Koi naya sochiye!'
+    case 'not_a_word':
+      return 'Yeh word dictionary mein nahi mila. Koi aur try kijiye?'
+    case 'too_many_replies':
+      return 'Bas, itna kaafi hai. Agle game mein baat karte hain!'
+    case 'bad_reply':
+      return 'Reply ek line ki rakhiye (up to 80 characters).'
+    case 'not_finished':
+      return 'Game khatam hone ke baad react kar sakte hain.'
     case 'bad_cost':
       return 'Set a cost of at least 20 credits.'
     case 'drawing_too_big':

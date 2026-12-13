@@ -49,6 +49,12 @@ var Specs = []Spec{
 	{Game: "know_me", Options: 4, MinLen: 8, MaxLen: 80,
 		Ask:     `"how well do you know me" questions a player answers about themselves for a friend to guess, about habits, food, likes and daily life in India, each with exactly 4 short, distinct answer options`,
 		Example: `{"text": "My go-to midnight snack?", "options": ["Maggi", "Chips", "Leftovers", "Ice cream"]}`},
+	{Game: "trivia", Options: 4, MinLen: 10, MaxLen: 110,
+		Ask:     `quiz questions with one clearly correct answer that young people in India would enjoy: Bollywood, cricket, India, food, science and general knowledge, easy to medium. Only well-known facts that are certainly true and do not change. Each has exactly 4 short options and THE FIRST OPTION IS THE CORRECT ANSWER; the other 3 are believable but wrong`,
+		Example: `{"text": "Which team won the 2011 Cricket World Cup?", "options": ["India", "Sri Lanka", "Australia", "Pakistan"]}`},
+	{Game: "dialogue", Options: 4, MinLen: 10, MaxLen: 110,
+		Ask:     `famous, well-known movie dialogues (mostly Bollywood, some Hollywood) with one word replaced by ___, followed by the movie name in brackets. Only lines you are sure are quoted correctly. Each has exactly 4 one-word options and THE FIRST OPTION IS THE MISSING WORD; the other 3 fit the sentence but are wrong`,
+		Example: `{"text": "Mogambo ___ hua! (Mr. India)", "options": ["khush", "naraz", "pareshan", "hairan"]}`},
 }
 
 // SpecFor finds a game's spec. For Emoji Guess theme packs the group

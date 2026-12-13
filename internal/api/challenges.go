@@ -55,7 +55,7 @@ func (s *Server) handleCreateChallenge(w http.ResponseWriter, r *http.Request) {
 	if !req.Invite {
 		pa, pb = pair(u.ID, req.FriendID)
 	}
-	promptID, rawPayload, serverAnswer, err := resolvePrompt(ctx, tx, req.Game, req.Payload, pa, pb)
+	promptID, rawPayload, serverAnswer, err := resolvePrompt(ctx, tx, req.Game, req.Payload, req.Answer, pa, pb)
 	if err != nil {
 		if errors.Is(err, games.ErrBadMove) {
 			writeError(w, http.StatusBadRequest, "bad_move")
@@ -69,6 +69,11 @@ func (s *Server) handleCreateChallenge(w http.ResponseWriter, r *http.Request) {
 		rawAnswer = serverAnswer
 	}
 	payload, answer, err := game.Validate(rawPayload, rawAnswer)
+	var me games.MoveError
+	if errors.As(err, &me) {
+		writeError(w, http.StatusBadRequest, string(me))
+		return
+	}
 	if err != nil {
 		writeError(w, http.StatusBadRequest, "bad_move")
 		return
@@ -139,6 +144,16 @@ func (s *Server) handleCreateChallenge(w http.ResponseWriter, r *http.Request) {
 		if err := markPromptSeen(ctx, tx, u.ID, req.FriendID, promptID, now); err != nil {
 			serverError(w, err)
 			return
+		}
+	}
+	if games.QuizGames[req.Game] && !req.Invite {
+		var qp games.QuizPayload
+		_ = json.Unmarshal(payload, &qp)
+		for _, q := range qp.Questions {
+			if err := markPromptSeen(ctx, tx, u.ID, req.FriendID, q.PromptID, now); err != nil {
+				serverError(w, err)
+				return
+			}
 		}
 	}
 
@@ -279,7 +294,7 @@ func (c challengeRow) summary(viewer int64) summary {
 		CreatedAt: c.CreatedAt, ExpiresAt: ptr(c.ExpiresAt), FinishedAt: ptr(c.FinishedAt),
 		Result: c.result(viewer), PackID: ptr(c.PackID),
 	}
-	if c.Game == "tic_tac_toe" {
+	if games.TurnGames[c.Game] {
 		var b games.Board
 		_ = json.Unmarshal([]byte(c.Payload), &b)
 		s.Moves = b.Moves
@@ -386,6 +401,12 @@ func (s *Server) challengeView(ctx context.Context, c challengeRow, viewer int64
 	}
 	if sm.Mine || c.Status != "waiting" {
 		v["answer"] = json.RawMessage(c.Answer)
+		if games.QuizGames[c.Game] && c.Status == "waiting" {
+			// The sender sees their own picks, not the right answers yet.
+			var a games.QuizAnswer
+			_ = json.Unmarshal([]byte(c.Answer), &a)
+			v["answer"] = map[string]any{"picks": a.Picks}
+		}
 	}
 	if c.Response.Valid {
 		v["response"] = json.RawMessage(c.Response.String)
@@ -408,6 +429,13 @@ func (s *Server) challengeView(ctx context.Context, c challengeRow, viewer int64
 			}
 		}
 		v["credits"] = map[string]int64{"me": mine, "friend": friendCredits}
+	}
+	if c.Status != "waiting" {
+		reacts, replies, err := loadTalk(ctx, s.DB, c.ID, viewer)
+		if err != nil {
+			return nil, err
+		}
+		v["reactions"], v["replies"] = reacts, replies
 	}
 	if sm.Friend != nil {
 		st, err := streaks.For(ctx, s.DB, viewer, sm.Friend.ID, s.now())
@@ -577,6 +605,9 @@ func settle(ctx context.Context, tx *sql.Tx, c challengeRow, responder User, mod
 	add := func(user, amount int64, reason string) error {
 		return credits.Add(ctx, tx, user, amount, reason, refs, now)
 	}
+	if err := saveResults(ctx, tx, c, responder.ID, mode, o, now); err != nil {
+		return m, err
+	}
 	var err error
 	switch mode {
 	case games.Bluff:
@@ -586,6 +617,13 @@ func settle(ctx context.Context, tx *sql.Tx, c challengeRow, responder User, mod
 		} else {
 			err = add(c.From.ID, credits.FooledYou, credits.ReasonFooled)
 			m.Kind, m.SaidBy = content.KindFooledYou, responder.ID
+		}
+		if c.Game == "bulls_cows" { // a secret number, not a lie
+			if o == games.Right {
+				m.Kind, m.SaidBy = content.KindRightAnswer, c.From.ID
+			} else {
+				m.Kind, m.SaidBy = content.KindWrongAnswer, 0
+			}
 		}
 	case games.Together:
 		if o == games.Right {

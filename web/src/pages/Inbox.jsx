@@ -14,6 +14,9 @@ const TABS = [
   ['done', 'Done'],
 ]
 
+// Games played move by move: the inbox shows the move number.
+const TURN_GAMES = new Set(['tic_tac_toe', 'connect_four', 'word_chain'])
+
 // Inbox, as in the "Inbox (mobile)" mockup.
 export default function Inbox() {
   const { inbox } = useData()
@@ -117,10 +120,15 @@ function InboxRow({ item }) {
     sub = `With ${friend} · ${how} · ${ago(item.finished_at)}`
   }
   let title = game?.name
-  if (item.game === 'tic_tac_toe' && item.moves && item.friend) {
+  if (item.game === 'bulls_cows' && item.status === 'waiting' && item.friend) {
+    title = item.moves > 1 ? `${game.name} · guess ${item.moves}` : game.name
+    sub = item.your_turn ? `From ${friend} · crack the number` : `${friend} is guessing`
+    if (item.your_turn) action = 'Guess'
+  } else if (TURN_GAMES.has(item.game) && item.moves && item.friend) {
     title = `${game.name} · move ${item.status === 'waiting' ? item.moves + 1 : item.moves}`
     if (item.status === 'waiting') {
-      sub = `With ${friend} · ${item.your_turn ? `your ${item.mine ? 'X' : 'O'}` : 'their move'}`
+      const yours = item.game === 'tic_tac_toe' ? `your ${item.mine ? 'X' : 'O'}` : 'your move'
+      sub = `With ${friend} · ${item.your_turn ? yours : 'their move'}`
       if (item.your_turn) action = 'Move'
     }
   }

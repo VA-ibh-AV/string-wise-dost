@@ -65,7 +65,7 @@ func (s *Server) handlePrompts(w http.ResponseWriter, r *http.Request) {
 		WHERE p.game = ? AND p.pack_id IS ?
 		  AND CAST(p.id AS TEXT) NOT IN (SELECT value FROM json_each(?))
 		ORDER BY COALESCE(ps.seen_at, 0), RANDOM()
-		LIMIT ?`, a, b, game, nullInt(packID), string(skipJSON), promptsPerAsk)
+		LIMIT ?`, a, b, game, nullInt(packID), string(skipJSON), perAsk(game))
 	if err != nil {
 		serverError(w, err)
 		return
@@ -82,6 +82,10 @@ func (s *Server) handlePrompts(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		_ = json.Unmarshal([]byte(opts), &pv.Options)
+		if games.QuizGames[game] {
+			// The right option is stored first: shuffle so it does not show.
+			rand.Shuffle(len(pv.Options), func(i, j int) { pv.Options[i], pv.Options[j] = pv.Options[j], pv.Options[i] })
+		}
 		list = append(list, pv)
 	}
 	if err := rows.Err(); err != nil {
@@ -97,9 +101,12 @@ func (s *Server) handlePrompts(w http.ResponseWriter, r *http.Request) {
 // For Scribble and Emoji Guess it also picks the 3 wrong options and
 // returns the hidden answer (the real option's index) to use instead of
 // the sender's.
-func resolvePrompt(ctx context.Context, q querier2, game string, payload json.RawMessage, a, b int64) (int64, json.RawMessage, json.RawMessage, error) {
+func resolvePrompt(ctx context.Context, q querier2, game string, payload, answer json.RawMessage, a, b int64) (int64, json.RawMessage, json.RawMessage, error) {
 	if games.CluesFromServer[game] {
 		return resolveClue(ctx, q, game, payload, a, b)
+	}
+	if games.QuizGames[game] {
+		return resolveQuiz(ctx, q, game, payload, answer, a, b)
 	}
 	if !games.UsesPrompts[game] {
 		return 0, payload, nil, nil
@@ -211,4 +218,66 @@ func nullInt(id int64) any {
 		return nil
 	}
 	return id
+}
+
+// perAsk is how many prompts one request returns: a quiz needs a full set.
+func perAsk(game string) int {
+	if games.QuizGames[game] {
+		return games.QuizSize
+	}
+	return promptsPerAsk
+}
+
+// resolveQuiz checks a quiz the sender answered: the questions must be
+// usable prompts shown with their own options (in any order). It fills
+// in the question text and builds the hidden answer: the right option
+// of each question (stored first in the prompt) and the sender's picks.
+func resolveQuiz(ctx context.Context, q querier2, game string, payload, answer json.RawMessage, a, b int64) (int64, json.RawMessage, json.RawMessage, error) {
+	var p games.QuizPayload
+	if err := json.Unmarshal(payload, &p); err != nil || len(p.Questions) != games.QuizSize {
+		return 0, nil, nil, games.ErrBadMove
+	}
+	picks, err := games.QuizPicks(answer)
+	if err != nil {
+		return 0, nil, nil, err
+	}
+	key := make([]int, games.QuizSize)
+	seen := map[int64]bool{}
+	for i, qq := range p.Questions {
+		if seen[qq.PromptID] || len(qq.Options) != games.Options {
+			return 0, nil, nil, games.ErrBadMove
+		}
+		seen[qq.PromptID] = true
+		var text, opts string
+		err := q.QueryRowContext(ctx, `SELECT text, options FROM prompts WHERE id = ? AND game = ? AND `+usablePrompt,
+			qq.PromptID, game, a, b).Scan(&text, &opts)
+		if errors.Is(err, sql.ErrNoRows) {
+			return 0, nil, nil, games.ErrBadMove
+		}
+		if err != nil {
+			return 0, nil, nil, err
+		}
+		var stored []string
+		if err := json.Unmarshal([]byte(opts), &stored); err != nil || len(stored) != games.Options {
+			return 0, nil, nil, games.ErrBadMove
+		}
+		key[i] = -1
+		left := map[string]int{}
+		for _, o := range stored {
+			left[o]++
+		}
+		for j, o := range qq.Options {
+			if left[o] == 0 {
+				return 0, nil, nil, games.ErrBadMove // not this prompt's options
+			}
+			left[o]--
+			if o == stored[0] {
+				key[i] = j
+			}
+		}
+		p.Questions[i].Text = text
+	}
+	cp, _ := json.Marshal(p)
+	ca, _ := json.Marshal(games.QuizAnswer{Key: key, Picks: picks})
+	return 0, cp, ca, nil
 }

@@ -25,12 +25,13 @@ const (
 	TypeApproval = "approval"  // a reward waiting for your answer
 	TypeCoupon   = "coupon"    // a friend redeemed a reward: you owe it
 	TypeStreak   = "streak"    // your streak breaks tonight
+	TypeRecap    = "recap"     // the weekly summary on Sunday evening
 	typeSummary  = "summary"
 	typeTest     = "test"
 )
 
 // Types lists the alert types players can turn on and off.
-var Types = []string{TypeYourTurn, TypeResult, TypeNudge, TypeDare, TypeApproval, TypeCoupon, TypeStreak}
+var Types = []string{TypeYourTurn, TypeResult, TypeNudge, TypeDare, TypeApproval, TypeCoupon, TypeStreak, TypeRecap}
 
 // MaxPerHour is how many alerts one player gets in an hour before the
 // rest wait for a summary. High enough for two friends playing back and

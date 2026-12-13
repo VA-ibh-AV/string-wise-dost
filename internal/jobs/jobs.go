@@ -15,6 +15,7 @@ import (
 	"dost/internal/content"
 	"dost/internal/games"
 	"dost/internal/notifier"
+	"dost/internal/recap"
 	"dost/internal/streaks"
 )
 
@@ -44,6 +45,10 @@ func Start(ctx context.Context, db *sql.DB, notify *notifier.Notifier, gen ai.Ge
 		return err
 	})
 	go every(ctx, 15*time.Minute, "streaks", func() error { return Streaks(ctx, db, notify, time.Now()) })
+	go every(ctx, 15*time.Minute, "weekly recap", func() error {
+		_, err := recap.Send(ctx, db, notify, time.Now())
+		return err
+	})
 	if gen != nil {
 		go every(ctx, time.Hour, "ai content", func() error { return AIContent(ctx, db, gen, time.Now()) })
 	}

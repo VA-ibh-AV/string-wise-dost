@@ -294,3 +294,35 @@ func ReminderText(r Reminder) (title, body string) {
 	return fmt.Sprintf("🔥 %d din ki streak with %s", r.Days, r.FriendName),
 		"Aaj raat toot jaayegi! Ek chhota sa game khel lijiye."
 }
+
+// Longest is the pair's longest run of days in a row that both played.
+func Longest(ctx context.Context, q Querier, a, b int64) (int, error) {
+	a, b = pair(a, b)
+	rows, err := q.QueryContext(ctx, `
+		SELECT day FROM pair_days WHERE user_a = ? AND user_b = ? AND a_played = 1 AND b_played = 1
+		ORDER BY day`, a, b)
+	if err != nil {
+		return 0, err
+	}
+	defer rows.Close()
+	best, run := 0, 0
+	var prev time.Time
+	for rows.Next() {
+		var d string
+		if err := rows.Scan(&d); err != nil {
+			return 0, err
+		}
+		t, err := time.Parse("2006-01-02", d)
+		if err != nil {
+			return 0, err
+		}
+		if !prev.IsZero() && t.Sub(prev) == 24*time.Hour {
+			run++
+		} else {
+			run = 1
+		}
+		best = max(best, run)
+		prev = t
+	}
+	return best, rows.Err()
+}
