@@ -1476,6 +1476,11 @@ textarea.input {
     --sky: #1e3b5c;
     --peach: #5a3a1d;
     --lime: #3d4a17;
+    --game-c4: #5a2340;
+    --game-bulls: #1c4846;
+    --game-words: #283466;
+    --game-trivia: #4a2a63;
+    --game-dialogue: #4a3d26;
     --danger: #ff8a95;
     --ink: #f2efff;
     --on-ink: #1c1640;
@@ -2904,8 +2909,8 @@ textarea.input {
   font-weight: 600;
 }
 .quiz-opt.wrong {
-  border-color: #f0a3a8;
-  background: #fff1f2;
+  border-color: var(--coral-ink);
+  background: var(--coral);
 }
 .quiz-who {
   font-size: 11px;
