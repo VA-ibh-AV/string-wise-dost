@@ -157,3 +157,20 @@ func TestCleanDrawings(t *testing.T) {
 		t.Fatalf("cleared drawing: %d", st)
 	}
 }
+
+func TestChangeAvatar(t *testing.T) {
+	e := newEnv(t)
+	v, _, _, _ := e.pair()
+	if st, out := e.do(v, "PUT", "/api/me/avatar", map[string]any{"avatar": "🦁"}); st != 200 || out["avatar"] != "🦁" {
+		t.Fatalf("change: %d %v", st, out)
+	}
+	if _, me := e.do(v, "GET", "/api/me", nil); me["avatar"] != "🦁" {
+		t.Fatalf("not saved: %v", me["avatar"])
+	}
+	if st, _ := e.do(v, "PUT", "/api/me/avatar", map[string]any{"avatar": "<b>"}); st != 400 {
+		t.Fatalf("bad avatar accepted: %d", st)
+	}
+	if st, out := e.do(v, "PUT", "/api/me/avatar", map[string]any{"avatar": ""}); st != 200 || out["avatar"] != "" {
+		t.Fatalf("back to initials: %d %v", st, out)
+	}
+}

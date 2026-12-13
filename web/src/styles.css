@@ -2370,3 +2370,87 @@ textarea.input {
   margin: 0.1em 0.01em 0 0.02em;
   flex: none;
 }
+
+/* Avatar groups and the Profile avatar edit button */
+.avatar-group {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 10px;
+}
+.avatar-group-name {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text-3);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+.avatar-edit {
+  position: relative;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+  border-radius: 999px;
+}
+.avatar-edit-badge {
+  position: absolute;
+  right: -4px;
+  bottom: -4px;
+  width: 26px;
+  height: 26px;
+  border-radius: 999px;
+  background: var(--surface);
+  box-shadow: 0 0 0 1px var(--line);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 13px;
+}
+
+/* Sharing an invite on WhatsApp or Telegram */
+.share-invite {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.share-buttons {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+.share-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  height: 48px;
+  border: 0;
+  border-radius: 14px;
+  color: #fff;
+  font: 600 16px var(--font-body);
+  cursor: pointer;
+}
+.share-wa {
+  background: #1a8f4c;
+}
+.share-tg {
+  background: #1f7fc4;
+}
+.share-preview {
+  font-size: 13px;
+  color: var(--text-2);
+}
+.share-preview summary {
+  cursor: pointer;
+  font-weight: 600;
+  color: var(--violet);
+}
+.share-preview p {
+  white-space: pre-wrap;
+  margin: 8px 0 0;
+  padding: 12px;
+  border-radius: 12px;
+  background: var(--surface);
+  line-height: 1.45;
+}

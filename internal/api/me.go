@@ -1,6 +1,7 @@
 package api
 
 import (
+	"context"
 	"encoding/json"
 	"net/http"
 	"slices"
@@ -153,4 +154,26 @@ func (s *Server) handleFriends(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 	writeJSON(w, http.StatusOK, map[string]any{"friends": friends})
+}
+
+// handleAvatar changes the player's emoji avatar. An empty avatar means
+// initials.
+func (s *Server) handleAvatar(w http.ResponseWriter, r *http.Request) {
+	var req struct {
+		Avatar string `json:"avatar"`
+	}
+	if !readJSON(w, r, &req) {
+		return
+	}
+	if err := ValidAvatar(req.Avatar); err != nil {
+		writeError(w, http.StatusBadRequest, err.Error())
+		return
+	}
+	u := currentUser(r)
+	if _, err := s.DB.ExecContext(r.Context(), `UPDATE users SET avatar = ? WHERE id = ?`, req.Avatar, u.ID); err != nil {
+		serverError(w, err)
+		return
+	}
+	u.Avatar = req.Avatar
+	s.handleMe(w, r.WithContext(context.WithValue(r.Context(), ctxKey{}, u)))
 }

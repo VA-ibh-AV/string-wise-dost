@@ -4,7 +4,8 @@ import { api } from '../api.js'
 import { errorLine } from '../voice.js'
 import { useAuth } from '../App.jsx'
 import { REASONS, ago } from '../format.js'
-import { Avatar, feedback, setSoundOn, soundOn } from '../kit/index.js'
+import { Avatar, Button, Sheet, feedback, setSoundOn, soundOn } from '../kit/index.js'
+import { AvatarPicker } from '../components/Fields.jsx'
 import { permission, pushSupported, subscribe, unsubscribe } from '../push.js'
 
 // Profile: who you are, your credit history, sound, log out.
@@ -14,6 +15,7 @@ export default function Profile() {
   const [error, setError] = useState('')
   const [sound, setSound] = useState(soundOn())
   const [history, setHistory] = useState(null)
+  const [picking, setPicking] = useState(false)
 
   useEffect(() => {
     api
@@ -45,7 +47,12 @@ export default function Profile() {
       </header>
 
       <section className="card row" style={{ padding: 16, gap: 16 }}>
-        <Avatar person={me} size="lg" />
+        <button type="button" className="avatar-edit" aria-label="Change avatar" onClick={() => setPicking(true)}>
+          <Avatar person={me} size="lg" />
+          <span className="avatar-edit-badge" aria-hidden="true">
+            ✏️
+          </span>
+        </button>
         <div>
           <div className="row-title" style={{ fontSize: 20 }}>
             {me.name}
@@ -53,6 +60,7 @@ export default function Profile() {
           <div className="muted">{me.credits} credits</div>
         </div>
       </section>
+      <AvatarSheet open={picking} me={me} onClose={() => setPicking(false)} onSaved={(m) => (setMe(m), setPicking(false))} />
 
       <section className="card" style={{ padding: '4px 16px' }}>
         <label className="toggle-row">
@@ -227,5 +235,42 @@ function AlertSettings() {
         )}
       </div>
     </section>
+  )
+}
+
+// AvatarSheet: pick a new emoji avatar.
+function AvatarSheet({ open, me, onClose, onSaved }) {
+  const [avatar, setAvatar] = useState(me.avatar || '')
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState('')
+  useEffect(() => {
+    if (open) setAvatar(me.avatar || '')
+  }, [open, me.avatar])
+  async function save() {
+    setBusy(true)
+    setError('')
+    try {
+      onSaved(await api.setAvatar(avatar))
+      feedback('success')
+    } catch (err) {
+      setError(errorLine(err))
+    } finally {
+      setBusy(false)
+    }
+  }
+  return (
+    <Sheet open={open} onClose={onClose} title="Change avatar">
+      <div className="stack">
+        <div className="row" style={{ gap: 12 }}>
+          <Avatar person={{ ...me, avatar }} size="lg" />
+          <span className="muted small">{avatar ? 'Looking good!' : 'No emoji: your initials show.'}</span>
+        </div>
+        <AvatarPicker value={avatar} onChange={setAvatar} label="Tap one (tap again for initials)" />
+        {error && <p className="form-error">{error}</p>}
+        <Button block onClick={save} disabled={busy || avatar === (me.avatar || '')}>
+          {busy ? 'Saving…' : 'Save avatar'}
+        </Button>
+      </div>
+    </Sheet>
   )
 }

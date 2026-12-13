@@ -1,3 +1,4 @@
+import ShareInvite from "../components/ShareInvite.jsx";
 import { useEffect, useState } from "react";
 import {
   Navigate,
@@ -244,34 +245,6 @@ function DeckPicker({ game, friendId, pack, onPick }) {
 // InviteShare: after an invite challenge is made, share its link.
 function InviteShare({ url, game }) {
   const navigate = useNavigate();
-  const [copied, setCopied] = useState(false);
-  const text = `Chaliye, ek game ho jaaye! I sent you ${game.name} on Dost:`;
-
-  async function share() {
-    if (navigator.share) {
-      try {
-        await navigator.share({ title: "Dost", text, url });
-        return;
-      } catch {
-        // Share sheet closed; fall through to WhatsApp.
-      }
-    }
-    window.open(
-      `https://wa.me/?text=${encodeURIComponent(`${text} ${url}`)}`,
-      "_blank",
-      "noopener",
-    );
-  }
-
-  async function copy() {
-    try {
-      await navigator.clipboard.writeText(url);
-      setCopied(true);
-    } catch {
-      setCopied(false);
-    }
-  }
-
   return (
     <main className="page">
       <FlowHeader
@@ -283,24 +256,11 @@ function InviteShare({ url, game }) {
         <h1 className="h-flow">Your move is ready!</h1>
         <p className="muted small" style={{ marginTop: 4, fontSize: 14 }}>
           Send this link to your dost. When they join, the challenge waits for
-          them, and their 24 hours start then.
+          them, and their 24 hours start then. One use · works for 7 days.
         </p>
       </div>
-      <div className="share-box">
-        <span className="share-link">{url}</span>
-        <div className="row">
-          <button type="button" className="pill-btn pill-ink" onClick={copy}>
-            {copied ? "Copied!" : "Copy link"}
-          </button>
-          <span className="small" style={{ color: "var(--text-3)" }}>
-            One use · works for 7 days
-          </span>
-        </div>
-      </div>
+      <ShareInvite url={url} game={game} />
       <div className="sticky-cta">
-        <Button block onClick={share}>
-          Share on WhatsApp
-        </Button>
         <button
           type="button"
           className="btn btn-link btn-block"

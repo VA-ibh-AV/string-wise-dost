@@ -1,7 +1,15 @@
 // Shared form pieces for login and signup.
 import { tintFor } from '../format.js'
 
-export const AVATARS = ['😎', '🐯', '🦋', '🐼', '🦊', '🐸', '🦄', '🐵', '🐙', '🌻', '🍕', '🚀', '⚡', '🎧', '🏏', '☕']
+// Emoji avatars, in groups for the picker. Any emoji works on the server;
+// these are the ones offered.
+export const AVATAR_GROUPS = [
+  ['Faces', ['😎', '🤓', '😇', '🥳', '🤠', '😜', '🤩', '😴', '🤔', '🥸', '👻', '🤖', '👽', '💀', '🧙']],
+  ['Animals', ['🐯', '🦁', '🐼', '🦊', '🐸', '🐵', '🐶', '🐱', '🐨', '🐰', '🦄', '🐙', '🦋', '🐧', '🦉']],
+  ['Food', ['🍕', '☕', '🍩', '🌮', '🍔', '🍟', '🍦', '🍪', '🥭', '🍉', '🧋', '🌶️', '🍫', '🥥', '🍜']],
+  ['Fun', ['🏏', '⚽', '🎧', '🎮', '🎸', '🎨', '📚', '🚀', '⚡', '🌻', '🌈', '🔥', '💎', '🎯', '🏆']],
+]
+export const AVATARS = AVATAR_GROUPS.flatMap(([, list]) => list)
 
 export function NameField({ value, onChange, autoFocus }) {
   return (
@@ -40,25 +48,30 @@ export function PinField({ value, onChange, label = '4-digit PIN', isNew }) {
   )
 }
 
-export function AvatarPicker({ value, onChange }) {
+export function AvatarPicker({ value, onChange, label = 'Pick an avatar (optional: your initials show without one)' }) {
   return (
     <fieldset className="field avatar-picker">
-      <legend className="field-label">Pick an avatar (optional: your initials show without one)</legend>
-      <div className="avatar-grid">
-        {AVATARS.map((a) => (
-          <button
-            key={a}
-            type="button"
-            className={`avatar-choice${value === a ? ' selected' : ''}`}
-            aria-pressed={value === a}
-            aria-label={`Avatar ${a}`}
-            style={{ background: tintFor(a)[0] }}
-            onClick={() => onChange(value === a ? '' : a)}
-          >
-            {a}
-          </button>
-        ))}
-      </div>
+      <legend className="field-label">{label}</legend>
+      {AVATAR_GROUPS.map(([group, list]) => (
+        <div key={group} className="avatar-group">
+          <span className="avatar-group-name">{group}</span>
+          <div className="avatar-grid">
+            {list.map((a) => (
+              <button
+                key={a}
+                type="button"
+                className={`avatar-choice${value === a ? ' selected' : ''}`}
+                aria-pressed={value === a}
+                aria-label={`Avatar ${a}`}
+                style={{ background: tintFor(a)[0] }}
+                onClick={() => onChange(value === a ? '' : a)}
+              >
+                {a}
+              </button>
+            ))}
+          </div>
+        </div>
+      ))}
     </fieldset>
   )
 }

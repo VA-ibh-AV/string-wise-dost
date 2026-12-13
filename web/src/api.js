@@ -42,6 +42,7 @@ export const api = {
   createInvite: () => request('POST', '/api/invites'),
   friends: () => request('GET', '/api/friends'),
   markSeen: (body) => request('POST', '/api/me/seen', body),
+  setAvatar: (avatar) => request('PUT', '/api/me/avatar', { avatar }),
 
   inbox: () => request('GET', '/api/inbox'),
   createChallenge: (body) => request('POST', '/api/challenges', body),

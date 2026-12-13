@@ -61,6 +61,7 @@ func (s *Server) Handler() http.Handler {
 	mux.Handle("POST /api/logout", s.auth(s.handleLogout))
 	mux.Handle("GET /api/me", s.auth(s.handleMe))
 	mux.Handle("POST /api/me/seen", s.auth(s.handleSeen))
+	mux.Handle("PUT /api/me/avatar", s.auth(s.handleAvatar))
 	mux.Handle("GET /api/friends", s.auth(s.handleFriends))
 
 	mux.Handle("POST /api/challenges", s.auth(s.handleCreateChallenge))

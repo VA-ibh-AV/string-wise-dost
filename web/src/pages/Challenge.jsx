@@ -1,3 +1,4 @@
+import ShareInvite from '../components/ShareInvite.jsx'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import { api } from '../api.js'
@@ -229,7 +230,6 @@ function TttPlay({ ch, onDone }) {
 function Waiting({ ch }) {
   const navigate = useNavigate()
   const game = gameBySlug[ch.game]
-  const [copied, setCopied] = useState(false)
   const [nudge, setNudge] = useState('')
 
   async function sendNudge() {
@@ -263,22 +263,7 @@ function Waiting({ ch }) {
         </div>
       )}
       <AllowAlerts />
-      {ch.invite_url && (
-        <div className="share-box">
-          <span className="share-link">{ch.invite_url}</span>
-          <button
-            type="button"
-            className="pill-btn pill-ink"
-            style={{ alignSelf: 'flex-start' }}
-            onClick={async () => {
-              await navigator.clipboard?.writeText(ch.invite_url)
-              setCopied(true)
-            }}
-          >
-            {copied ? 'Copied!' : 'Copy invite link'}
-          </button>
-        </div>
-      )}
+      {ch.invite_url && <ShareInvite url={ch.invite_url} game={game} />}
       <div className="result-actions">
         <button type="button" className="btn btn-link btn-block" onClick={() => navigate('/inbox?tab=waiting')}>
           Back to inbox
