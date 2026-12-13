@@ -32,7 +32,7 @@ export function errorLine(err) {
     case 'ai_off':
       return 'Theme packs are not set up on the server yet.'
     case 'bad_theme':
-      return 'Type a theme of 2 to 40 characters.'
+      return 'Type a theme of 2 to 150 characters.'
     case 'too_many_packs':
       return 'Two packs a day, dost. Come back tomorrow!'
     case 'pack_too_small':
@@ -100,7 +100,7 @@ export function errorLine(err) {
     case 'ai_off':
       return 'Theme packs are not set up on the server yet.'
     case 'bad_theme':
-      return 'Type a theme of 2 to 40 characters.'
+      return 'Type a theme of 2 to 150 characters.'
     case 'too_many_packs':
       return 'Two packs a day, dost. Come back tomorrow!'
     case 'pack_too_small':

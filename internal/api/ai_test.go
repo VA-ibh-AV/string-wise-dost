@@ -153,7 +153,7 @@ func TestThemePack(t *testing.T) {
 	if st, _ := e.do(v, "POST", path, map[string]any{"game": "two_truths", "theme": "90s cricket"}); st != 400 {
 		t.Fatalf("pack for a game without decks: %d", st)
 	}
-	if st, _ := e.do(v, "POST", path, map[string]any{"game": "scribble", "theme": strings.Repeat("x", 41)}); st != 400 {
+	if st, _ := e.do(v, "POST", path, map[string]any{"game": "scribble", "theme": strings.Repeat("x", MaxTheme+1)}); st != 400 {
 		t.Fatalf("long theme accepted: %d", st)
 	}
 	st, out := e.do(v, "POST", path, map[string]any{"game": "scribble", "theme": "90s cricket"})

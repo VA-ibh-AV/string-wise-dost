@@ -24,7 +24,7 @@ import (
 const PacksPerDay = 2
 
 // MaxTheme is the longest theme a player can type.
-const MaxTheme = 40
+const MaxTheme = 150
 
 // PackGames are the games that can have theme packs.
 var PackGames = map[string]bool{"scribble": true, "emoji_guess": true, "would_you_rather": true, "know_me": true, "trivia": true, "dialogue": true}

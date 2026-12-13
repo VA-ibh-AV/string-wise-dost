@@ -10,6 +10,7 @@ import { FlowHeader } from '../components/Layout.jsx'
 import { PacksIcon } from '../components/Icons.jsx'
 
 const PACK_GAMES = ['scribble', 'emoji_guess', 'would_you_rather', 'know_me', 'trivia', 'dialogue']
+const MAX_THEME = 150 // internal/api/packs.go MaxTheme
 const THEME_IDEAS = ['90s cricket', 'Office life', 'Shah Rukh Khan', 'Mumbai monsoon', 'Street food', 'Wedding season']
 const STATUS = { cooking: 'Cooking…', preview: 'Waiting for approval', approved: 'Ready to play', rejected: 'Rejected', failed: "Couldn't make it" }
 
@@ -174,10 +175,21 @@ export function NewPack() {
       </div>
 
       <div className="fact-card">
-        <label htmlFor="theme" className="fact-label">
-          Theme
-        </label>
-        <input id="theme" className="fact-text" style={{ minHeight: 0 }} maxLength={40} value={theme} placeholder="90s cricket" onChange={(e) => setTheme(e.target.value)} />
+        <div className="fact-head">
+          <label htmlFor="theme" className="fact-label">
+            Theme
+          </label>
+          {theme.length >= 120 && <span className={`fact-count${theme.length >= 140 ? ' over' : ''}`}>{`${theme.length} / ${MAX_THEME}`}</span>}
+        </div>
+        <textarea
+          id="theme"
+          className="fact-text"
+          rows={2}
+          maxLength={MAX_THEME}
+          value={theme}
+          placeholder="90s cricket, ya jo bhi aapke dost ko pasand ho"
+          onChange={(e) => setTheme(e.target.value)}
+        />
       </div>
       <div className="deck-row">
         {THEME_IDEAS.map((t) => (

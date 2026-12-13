@@ -1799,6 +1799,10 @@ textarea.input {
   color: var(--text);
   font: 600 14px var(--font-body);
   cursor: pointer;
+  max-width: 240px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 .deck-chip.selected {
   background: var(--text);

@@ -205,6 +205,7 @@ func (s *Server) auth(h http.HandlerFunc) http.Handler {
 			serverError(w, err)
 			return
 		}
+		s.Notify.Seen(u.ID)
 		h(w, r.WithContext(context.WithValue(r.Context(), ctxKey{}, u)))
 	})
 }

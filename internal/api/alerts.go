@@ -50,7 +50,7 @@ func (s *Server) alertYourTurn(ctx context.Context, challengeID, to int64) {
 		Body:    "Aapki baari, dost! 24 hours to answer.",
 		URL:     challengeURL(c.ID),
 		Tag:     challengeTag(c.ID),
-		Actions: []notifier.Action{{Action: "open", Title: "Play now"}, {Action: "later", Title: "Later"}},
+		Actions: []notifier.Action{{Action: "open", Title: "Open"}, {Action: "later", Title: "Later"}},
 	}
 	switch c.Game {
 	case "tic_tac_toe", "connect_four", "word_chain":
@@ -104,7 +104,7 @@ func (s *Server) alertResult(ctx context.Context, challengeID, to, momentID int6
 	title := fmt.Sprintf("%s finished %s", other.Name, name)
 	switch c.result(to) {
 	case "won":
-		title = fmt.Sprintf("You won %s against %s!", name, other.Name)
+		title = fmt.Sprintf("%s with %s: you won", name, other.Name)
 	case "lost":
 		title = fmt.Sprintf("%s won %s", other.Name, name)
 	case "tie":

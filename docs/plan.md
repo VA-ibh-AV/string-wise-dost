@@ -118,7 +118,7 @@ A prompt\_seen table records which items each pair has already played, so friend
 
 ### Theme packs
 
-1. A friend taps New theme pack, picks a game and types a theme of up to 40 characters, for example "90s cricket".
+1. A friend taps New theme pack, picks a game and types a theme of up to 150 characters, for example "90s cricket".
 2. The app shows a "cooking your pack" animation. Behind it, the job asks the AI for 30 items on that theme and checks them like a refill batch. Nobody has to stay on the screen while it runs.
 3. Both friends see a preview and can remove items they don't like. Creating the pack counts as the creator's approval, and the friend taps Approve or Reject.
 4. Once approved, the pack appears as a deck when starting that game, for example Classic or 90s cricket.
@@ -338,14 +338,16 @@ Dost sends alerts through Web Push, which Chrome on Android supports straight fr
 ### Android extras
 
 - **Big picture:** a Scribble alert shows the drawing itself.
-- **Two buttons:** Chrome allows up to two buttons per alert, like Play now and Later. Would You Rather has exactly two choices, so it can be answered right from the alert.
+- **Two buttons:** Chrome allows up to two buttons per alert, like Open and Later. Would You Rather has exactly two choices, so it can be answered right from the alert.
 - **One alert per game:** each alert is tagged with its game, so a new move replaces the old alert instead of piling up.
 - **Status bar icon:** a small white Dost icon, plus the colourful one inside the alert.
 
 ### Settings and limits
 
 - Profile has a toggle for each alert type, plus quiet hours (hidden for now: alerts come anytime).
-- Each player gets at most a few alerts an hour. Extra ones wait and arrive as one summary.
+- Each player gets at most 10 alerts an hour. Extra ones wait and arrive as one summary.
+- No push while the app is open: a player who made a request in the last 30 seconds already sees turns and results on screen. Their alert waits 45 seconds and goes out only if the app has not refreshed in that time (they left before seeing it).
+- Alert text stays plain, with no "You won!" or "Play now" wording. Chrome on Android marks a site as "Possible spam" when its alerts look like ads or come in bursts that nobody taps.
 - If alerts are blocked, the Inbox tab still shows a count of games waiting.
 
 ### Common Android problems
