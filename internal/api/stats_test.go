@@ -109,7 +109,6 @@ func TestReactionsAndReplies(t *testing.T) {
 	if st, _ := e.do(r, "POST", fmt.Sprintf("/api/challenges/%d/react", id), map[string]any{"emoji": "😂"}); st != 409 {
 		t.Fatalf("react while waiting: %d", st)
 	}
-	e.now = e.now.Add(time.Minute) // Vaibhav left the app
 	e.respond(r, id, "scissors")
 	f.take("https://push.example/v")
 	path := fmt.Sprintf("/api/challenges/%d/", id)

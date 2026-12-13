@@ -54,7 +54,6 @@ func pushEnv(t *testing.T) (*env, *fakePush, *http.Client, *http.Client, int64, 
 			t.Fatalf("subscribe: %d %v", st, out)
 		}
 	}
-	e.now = e.now.Add(time.Minute) // both have left the app
 	return e, f, v, r, vID, rID
 }
 
@@ -68,26 +67,10 @@ func TestAlertsForAGame(t *testing.T) {
 	if n := len(f.take("https://push.example/v")); n != 0 {
 		t.Fatalf("sender alerted about own challenge")
 	}
-	e.now = e.now.Add(time.Minute) // Vaibhav closed the app
-	e.respond(r, id, 1)            // Rohan is fooled
+	e.respond(r, id, 1) // Rohan is fooled
 	got = f.take("https://push.example/v")
 	if len(got) != 1 || got[0].Kind != "result" || got[0].Title != "Two Truths and a Lie with Rohan: you won" || got[0].Body == "" {
 		t.Fatalf("result alert: %+v", got)
-	}
-}
-
-// A player with the app open sees the change there: no push.
-func TestNoAlertWhileInApp(t *testing.T) {
-	e, f, v, r, _, rID := pushEnv(t)
-	e.do(r, "GET", "/api/inbox", nil) // Rohan's app polls
-	e.send(v, twoTruths(rID, 0))
-	if n := len(f.take("https://push.example/r")); n != 0 {
-		t.Fatalf("alerted a player who is in the app")
-	}
-	e.now = e.now.Add(notifier.ActiveWindow)
-	e.send(v, twoTruths(rID, 0))
-	if n := len(f.take("https://push.example/r")); n != 1 {
-		t.Fatalf("no alert after the player left: %d", n)
 	}
 }
 
@@ -105,7 +88,6 @@ func TestQuietHoursAndLimit(t *testing.T) {
 	e, f, v, r, _, rID := pushEnv(t)
 	// No quiet hours by default; Rohan sets them (hidden in the app for now).
 	e.do(r, "PUT", "/api/me/notifications", map[string]any{"quiet_start": "22:00", "quiet_end": "08:00"})
-	e.now = e.now.Add(time.Minute)
 	// Turning an alert type off drops it.
 	e.do(v, "PUT", "/api/me/notifications", map[string]any{"off": map[string]bool{"approval": true}, "quiet_start": "22:00", "quiet_end": "08:00", "weekends": true})
 	_, set := e.do(v, "GET", "/api/me/notifications", nil)

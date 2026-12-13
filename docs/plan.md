@@ -346,7 +346,6 @@ Dost sends alerts through Web Push, which Chrome on Android supports straight fr
 
 - Profile has a toggle for each alert type, plus quiet hours (hidden for now: alerts come anytime).
 - Each player gets at most 10 alerts an hour. Extra ones wait and arrive as one summary.
-- No push while the app is open: a player who made a request in the last 30 seconds already sees turns and results on screen. Their alert waits 45 seconds and goes out only if the app has not refreshed in that time (they left before seeing it).
 - Alert text stays plain, with no "You won!" or "Play now" wording. Chrome on Android marks a site as "Possible spam" when its alerts look like ads or come in bursts that nobody taps.
 - If alerts are blocked, the Inbox tab still shows a count of games waiting.
 

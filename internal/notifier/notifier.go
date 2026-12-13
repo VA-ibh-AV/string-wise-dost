@@ -13,7 +13,6 @@ import (
 	"fmt"
 	"log"
 	"strings"
-	"sync"
 	"time"
 )
 
@@ -39,15 +38,6 @@ var Types = []string{TypeYourTurn, TypeResult, TypeNudge, TypeDare, TypeApproval
 // forth; it only stops a flood. Chrome marks a site as possible spam
 // when it sends many alerts that nobody taps, so keep this low.
 const MaxPerHour = 10
-
-// ActiveWindow: a player who made a request this recently has the app
-// open (it polls every 8 s, and only while visible). Turn and result
-// alerts for them are held back, because the app already shows the
-// change; a pushed alert there is only noise that gets dismissed.
-const ActiveWindow = 30 * time.Second
-
-// inApp lists the alert types the open app shows by itself.
-var inApp = map[string]bool{TypeYourTurn: true, TypeResult: true}
 
 // Action is an alert button. Chrome shows at most two.
 type Action struct {
@@ -96,33 +86,6 @@ type Notifier struct {
 	// Async sends in the background so handlers return quickly. Tests
 	// leave it off.
 	Async bool
-	// ActiveWait is how long an alert for a player in the app waits
-	// before it is sent anyway, in case they closed the app without
-	// seeing it (Async only; default 45 s).
-	ActiveWait time.Duration
-
-	seen sync.Map // user id -> time.Time of their last request
-}
-
-// Seen records that a player made a request: the app is open.
-func (n *Notifier) Seen(userID int64) {
-	if n != nil {
-		n.seen.Store(userID, n.now())
-	}
-}
-
-// seenAt is the time of the player's last request, or zero.
-func (n *Notifier) seenAt(userID int64) time.Time {
-	if v, ok := n.seen.Load(userID); ok {
-		return v.(time.Time)
-	}
-	return time.Time{}
-}
-
-// active reports whether the player made a request in ActiveWindow.
-func (n *Notifier) active(userID int64) bool {
-	t := n.seenAt(userID)
-	return !t.IsZero() && n.now().Sub(t) < ActiveWindow
 }
 
 func (n *Notifier) now() time.Time {
@@ -208,28 +171,6 @@ func (n *Notifier) Notify(ctx context.Context, userID int64, a Alert) {
 		if err := n.notify(ctx, userID, a); err != nil {
 			log.Printf("notify user %d (%s): %v", userID, a.Kind, err)
 		}
-	}
-	if inApp[a.Kind] && n.active(userID) {
-		if !n.Async {
-			return // the open app shows it
-		}
-		// Wait, then send only if the app has not polled since: the
-		// player left before the change reached the screen.
-		at := n.now()
-		wait := n.ActiveWait
-		if wait == 0 {
-			wait = 45 * time.Second
-		}
-		go func() {
-			time.Sleep(wait)
-			if n.seenAt(userID).After(at) {
-				return
-			}
-			ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
-			defer cancel()
-			run(ctx)
-		}()
-		return
 	}
 	if n.Async {
 		go func() {
