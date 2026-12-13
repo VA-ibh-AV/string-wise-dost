@@ -5,7 +5,7 @@ import { Link, useNavigate, useParams } from 'react-router-dom'
 import { api } from '../api.js'
 import { errorLine, lines } from '../voice.js'
 import { gameBySlug } from '../games.jsx'
-import { timeLeft, plusCredits, rematchURL } from '../format.js'
+import { timeLeft, plusCredits, pickAgainURL } from '../format.js'
 import { useAuth } from '../App.jsx'
 import { useData } from '../data.jsx'
 import { Avatar, Button, Confetti, DostLine, EmptyState, GuideSheet, PopIn, Shake, feedback, flyCoins } from '../kit/index.js'
@@ -467,7 +467,7 @@ function Result({ ch, justPlayed }) {
 
       <div className="result-actions" data-tour="rematch">
         {friend && friend.id !== me.id && (
-          <Button block onClick={() => navigate(rematchURL(ch.game, friend.id, ch.pack_id))}>
+          <Button block onClick={() => navigate(pickAgainURL(ch.game, friend.id, ch.pack_id))}>
             {expired ? 'Phir se bhejiye' : tie ? 'Phir se khelein?' : won ? 'Ek aur ho jaaye?' : 'Badla lijiye: send one back'}
           </Button>
         )}

@@ -51,7 +51,7 @@ Send changes as "old line → new line" and they go in the next migration.
 | Result 2 | Dost ki line | Har result par Dost kuch kehta hai. Pasand aaye toh Haha, nahi toh Meh. |
 | Result 3 | Kuch kehna hai? | Emoji ya chhota sa jawab bhejiye. Dost ko alert jaayega. |
 | Result 4 | Poora hisaab | Aap dono ka score, streak aur best games yahan dekhiye. |
-| Result 5 | Ab aapki chaal | Naya game bhejiye aur dost ki baari laaiye! |
+| Result 5 | Ab aapki chaal | Wahi game ya koi naya chuniye aur dost ko bhejiye. Ab unki baari! |
 | Home 1 | Aapki baari | Jo games aapke jawab ka intezaar kar rahe hain, woh yahan dikhte hain. |
 | Home 2 | Naya game | Dost chuniye, game chuniye, aur apni chaal chaliye. |
 | Home 3 | {n} games | Kisi bhi game par tap karke shuru kijiye. Har game pehli baar ek chhota guide dikhata hai. |

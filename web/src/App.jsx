@@ -1,6 +1,6 @@
 import DostPage from './pages/DostPage.jsx'
 import { createContext, useCallback, useContext, useEffect, useState } from 'react'
-import { Navigate, Outlet, Route, Routes, useLocation, useSearchParams } from 'react-router-dom'
+import { Navigate, Outlet, Route, Routes, useLocation, useNavigationType, useSearchParams } from 'react-router-dom'
 import { api } from './api.js'
 import { lines } from './voice.js'
 import Layout from './components/Layout.jsx'
@@ -57,6 +57,7 @@ export default function App() {
 
   return (
     <AuthContext.Provider value={{ me, setMe, refresh }}>
+      <ScrollToTop />
       <Routes>
         <Route path="/login" element={me ? <Navigate to="/" replace /> : <Login />} />
         <Route path="/i/:code" element={<Invite />} />
@@ -111,4 +112,17 @@ function RequireLogin() {
       )}
     </DataProvider>
   )
+}
+
+// ScrollToTop starts every newly opened page at the top (a link or button
+// keeps the old scroll position otherwise, like the result screen's
+// rematch button opening the game picker scrolled down). Going back
+// leaves the position alone, and so do changes to the query only.
+function ScrollToTop() {
+  const { pathname } = useLocation()
+  const type = useNavigationType()
+  useEffect(() => {
+    if (type !== 'POP') window.scrollTo(0, 0)
+  }, [pathname, type])
+  return null
 }

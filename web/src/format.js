@@ -71,3 +71,7 @@ export const REASONS = {
 // rematchURL starts the same game with the same dost (and the same
 // theme pack deck, if it used one).
 export const rematchURL = (game, friendId, packId) => `/new/${game}?friend=${friendId}${packId ? `&pack=${packId}` : ''}`
+
+// pickAgainURL opens the game picker for the same dost, with the game
+// just played (and its deck) offered first.
+export const pickAgainURL = (game, friendId, packId) => `/play/game?friend=${friendId}&last=${game}${packId ? `&pack=${packId}` : ''}`

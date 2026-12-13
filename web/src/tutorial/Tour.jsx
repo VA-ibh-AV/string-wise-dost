@@ -228,7 +228,7 @@ export const RESULT_STEPS = [
   {
     target: "rematch",
     title: "Ab aapki chaal",
-    text: "Naya game bhejiye aur dost ki baari laaiye!",
+    text: "Wahi game ya koi naya chuniye aur dost ko bhejiye. Ab unki baari!",
   },
 ];
 
